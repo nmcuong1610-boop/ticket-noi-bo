@@ -1,0 +1,31 @@
+:root {
+  --blue: #1d4ed8;
+  --blue-hover: #1e40af;
+  --focus: #2563eb;
+  --soft: #eff6ff;
+  --surface: #ffffff;
+  --bg: #f4f7fc;
+  --nav: #11234b;
+  --ink: #132343;
+  --muted: #51617a;
+  --line: #dce5f2;
+  --control-border: #8294af;
+  --waiting-bg: #fff2d5;
+  --waiting-ink: #754700;
+  --working-bg: #e6f0ff;
+  --working-ink: #1856a0;
+  --done-bg: #e4f5ed;
+  --done-ink: #0b6946;
+  --error-bg: #fff0ef;
+  --error-ink: #a32c24;
+  --font-ui: "Segoe UI", system-ui, sans-serif;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-control: .55rem;
+  --radius-card: .85rem;
+  --shadow-card: 0 2px 5px #11274006;
+}

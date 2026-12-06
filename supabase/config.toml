@@ -1,0 +1,13 @@
+project_id = "ticket-noi-bo"
+
+[auth]
+site_url = "http://localhost:3000"
+enable_signup = false
+minimum_password_length = 10
+
+[auth.email]
+enabled = true
+
+[auth.email.template.invite]
+subject = "Lời mời tham gia Điều phối"
+content_path = "./supabase/templates/invite.html"

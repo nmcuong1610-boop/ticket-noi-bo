@@ -1,0 +1,13 @@
+export const roles = {admin:'Quản trị viên',manager:'Quản lý nhóm',requester:'Nhân viên tạo ticket',handler:'Nhân viên xử lý'};
+export type Role = keyof typeof roles;
+export const statuses = {waiting:'Chờ nhận',working:'Đang xử lý',done:'Hoàn tất'};
+export type Status = keyof typeof statuses;
+export type Profile = {id:string; email:string; name:string; role:Role; department_id:string|null; active:boolean};
+export type Department = {id:string; name:string};
+export type Ticket = {id:number; title:string; description:string; department_id:string; creator_id:string; assignee_id:string|null; status:Status; due_at:string; created_at:string; completed_at:string|null; result:string|null};
+export type Event = {id:number; status:Status; created_at:string};
+export type Notice = {id:number; ticket_id:number; read_at:string|null; created_at:string};
+export type Score = {ticket_id:number; handler_id:string; points:number; approved_at:string|null; completed_at:string};
+export const dateTime = new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+export const formatDate = (value:string) => dateTime.format(new Date(value));
+export const monthOf = (value:string) => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).format(new Date(value));

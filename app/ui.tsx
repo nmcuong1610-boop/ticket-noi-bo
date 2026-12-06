@@ -1,0 +1,169 @@
+import Link from 'next/link';
+import {Activity, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Clock3, Inbox, Layers3, LayoutGrid, ListChecks, LogOut, Plus, Settings2, Users} from 'lucide-react';
+import {formatDate,monthOf,roles,statuses,type Department,type Event,type Notice,type Profile,type Score,type Status,type Ticket} from '../lib/model';
+import {ActionForm,DepartmentField,RoleFields,SignIn} from './forms';
+import {logout} from './actions';
+
+export function Brand() {
+  return <div className="brand"><span className="brand-icon"><Layers3 size={22}/></span><span>Điều phối<small>Không gian công việc</small></span></div>;
+}
+export function AuthScreen({setup=false,expired=false,disabled=false}:{setup?:boolean;expired?:boolean;disabled?:boolean}) {
+  return <main className="login-layout">
+    <aside className="login-panel"><Brand/><div><h2>Quản lý ticket nội bộ</h2><p>Tiếp nhận, xử lý và theo dõi kết quả công việc giữa các phòng ban.</p></div></aside>
+    <section className="login-content"><div className="login-form">
+      <div className="mobile-brand"><Brand/></div>
+      <h1>{setup?'Kết nối Supabase':'Đăng nhập'}</h1>
+      {setup ? <><p className="muted">Cấu hình dự án Supabase để bắt đầu sử dụng hệ thống ticket.</p><p className="feedback">Khai báo biến môi trường từ <code>.env.example</code> và áp dụng migration theo hướng dẫn trong <code>README.md</code>.</p></>
+        : disabled ? <><p className="feedback error">Tài khoản chưa được cấp quyền hoặc đã bị khóa.</p><form action={logout}><button className="button primary">Đăng xuất</button></form></>
+        : <><p className="muted">Sử dụng tài khoản công việc được quản trị viên cấp.</p><SignIn expired={expired}/></>}
+    </div></section>
+  </main>;
+}
+const names:Record<string,string> = {tickets:'Tổng quan',new:'Tạo ticket',detail:'Chi tiết ticket',accounts:'Tài khoản',departments:'Phòng ban',kpi:'Báo cáo KPI',notifications:'Thông báo'};
+const ticketCode = (id:number) => '#TK-' + String(id).padStart(4,'0');
+export function Shell({profile,department,view,unread,children}:{profile:Profile;department?:string;view:string;unread:number;children:React.ReactNode}) {
+  const links = profile.role === 'admin'
+    ? [{view:'accounts',Icon:Users},{view:'departments',Icon:Settings2}]
+    : [{view:'tickets',Icon:LayoutGrid},...(profile.role==='manager'?[{view:'kpi',Icon:Activity}]:[]),...(profile.role==='requester'?[{view:'notifications',Icon:Bell}]:[])];
+  const active = ['new','detail'].includes(view)?'tickets':view;
+  return <div className="shell">
+    <aside className="sidebar">
+      <Link href="/" className="brand-link"><Brand/></Link>
+      <nav aria-label="Điều hướng chính"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p>{links.map(({view:key,Icon})=>
+        <Link key={key} href={'/?view='+key} className={active===key?'nav-link current':'nav-link'} aria-current={active===key?'page':undefined}>
+          <Icon size={18}/><span>{names[key]}</span>{key==='notifications' && unread>0 && <span className="nav-count">{unread}</span>}
+        </Link>)}</nav>
+      <div className="sidebar-foot"><div className="avatar">{profile.name.trim().split(/\s+/).at(-1)?.slice(0,2).toUpperCase()}</div>
+        <div className="profile-name"><strong>{profile.name}</strong><small>{roles[profile.role]}</small></div>
+        <form action={logout}><button className="icon-button" title="Đăng xuất" aria-label="Đăng xuất"><LogOut size={17}/></button></form>
+      </div>
+    </aside>
+    <div className="workspace">
+      <header className="topbar"><span><Layers3 size={16}/> Công việc <ChevronRight size={14}/> <strong>{names[view]}</strong></span>
+        {department && <span className="department-label">{department}</span>}
+        {profile.role==='requester' && <Link className="icon-button bell" href="/?view=notifications" aria-label={unread?'Thông báo, '+unread+' chưa đọc':'Thông báo'}><Bell size={19}/>{unread>0 && <i/>}</Link>}
+      </header>
+      <main className="main-content">{children}</main>
+    </div>
+  </div>;
+}
+export function Heading({title,description,children}:{title:string;description?:string;children?:React.ReactNode}) {
+  return <div className="page-heading"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{children}</div>;
+}
+export function Badge({status}:{status:Status}) {return <span className={'badge '+status}><i/>{statuses[status]}</span>}
+function Empty({label}:{label:string}) {return <div className="empty"><Inbox size={25}/><p>{label}</p></div>}
+function Back() {return <Link className="back" href="/"><ChevronLeft size={17}/> Danh sách ticket</Link>}
+export function TicketList({profile,departments,tickets,totals,status,page}:{profile:Profile;departments:Department[];tickets:Ticket[];totals:Record<Status,number>;status:string;page:number}) {
+  const count = totals.waiting+totals.working+totals.done;
+  const found = status==='all'?count:totals[status as Status];
+  const cards = [{label:'Tổng số ticket',value:count,Icon:ClipboardList,key:'all'}, {label:'Chờ nhận',value:totals.waiting,Icon:Inbox,key:'waiting'}, {label:'Đang xử lý',value:totals.working,Icon:Clock3,key:'working'}, {label:'Hoàn tất',value:totals.done,Icon:CircleCheck,key:'done'}];
+  const title = profile.role==='requester'?'Ticket của tôi':profile.role==='handler'?'Hàng chờ xử lý':'Ticket phòng ban';
+  const subtitle = profile.role==='requester'?'Theo dõi yêu cầu đã gửi và kết quả xử lý.':profile.role==='handler'?'Nhận yêu cầu từ phòng ban và cập nhật kết quả.':'Theo dõi tiến độ xử lý công việc của phòng ban.';
+  return <>
+    <Heading title={title} description={subtitle}>{profile.role==='requester' && <Link className="button primary" href="/?view=new"><Plus size={18}/> Tạo ticket</Link>}</Heading>
+    <div className="metrics">{cards.map(({label,value,Icon,key})=><Link key={key} href={'/?status='+key} className={'metric '+key}>
+      <span className="metric-icon"><Icon size={19}/></span><small>{label}</small><strong>{value}</strong>
+    </Link>)}</div>
+    <section className="card">
+      <div className="card-head"><h2>Danh sách ticket</h2><span className="muted">{found} ticket</span></div>
+      <nav className="tabs" aria-label="Lọc trạng thái">{cards.map(({key,label})=><Link aria-current={status===key?'page':undefined} className={status===key?'selected':''} key={key} href={'/?status='+key}>{key==='all'?'Tất cả':label}</Link>)}</nav>
+      {tickets.length===0 ? <Empty label="Chưa có ticket ở trạng thái này."/> : <div className="table-scroll"><table>
+        <thead><tr><th>Ticket</th><th>Phòng ban</th><th>Trạng thái</th><th>Hạn xử lý</th><th><span className="sr-only">Mở chi tiết</span></th></tr></thead>
+        <tbody>{tickets.map(t=><tr key={t.id}>
+          <td><Link className="ticket-title" href={'/?ticket='+t.id}><small>{ticketCode(t.id)}</small>{t.title}</Link></td>
+          <td>{departments.find(d=>d.id===t.department_id)?.name ?? '—'}</td>
+          <td><Badge status={t.status}/></td><td className="nowrap">{formatDate(t.due_at)}</td>
+          <td><Link className="icon-button" href={'/?ticket='+t.id} aria-label={'Mở '+ticketCode(t.id)}><ArrowUpRight size={17}/></Link></td>
+        </tr>)}</tbody>
+      </table></div>}
+      {found>20 && <div className="pagination">
+        {page>1 && <Link className="button secondary" href={'/?status='+status+'&page='+(page-1)}>Trang trước</Link>}
+        <small>Trang {page} / {Math.ceil(found/20)}</small>
+        {page<Math.ceil(found/20) && <Link className="button secondary" href={'/?status='+status+'&page='+(page+1)}>Trang sau</Link>}
+      </div>}
+    </section>
+  </>;
+}
+export function NewTicket({departments}:{departments:Department[]}) {
+  return <><Back/><Heading title="Tạo ticket" description="Gửi yêu cầu đến phòng ban phụ trách."/>
+    <section className="card padded form-width">{departments.length===0 ? <Empty label="Chưa có phòng ban tiếp nhận. Hãy liên hệ quản trị viên."/> :
+      <ActionForm operation="create" label="Gửi ticket">
+        <label>Tiêu đề<input name="title" maxLength={160} required placeholder="Tóm tắt công việc cần xử lý"/></label>
+        <div className="form-grid"><DepartmentField departments={departments}/><label>Hạn xử lý (giờ Việt Nam)<input type="datetime-local" name="due" required/></label></div>
+        <label>Mô tả công việc<textarea name="description" rows={5} maxLength={10000} required placeholder="Nêu yêu cầu và kết quả mong muốn"/></label>
+      </ActionForm>}</section>
+  </>;
+}
+export function Detail({ticket,department,events,profile}:{ticket:Ticket|null;department?:string;events:Event[];profile:Profile}) {
+  if (!ticket) return <><Back/><Heading title="Không tìm thấy ticket" description="Ticket này không còn trong danh sách bạn có thể truy cập."/></>;
+  return <><Back/><Heading title={ticket.title} description={ticketCode(ticket.id)}><Badge status={ticket.status}/></Heading>
+    <div className="detail-grid">
+      <section className="card padded detail"><h2>Yêu cầu công việc</h2>
+        <div className="detail-meta"><div><small>Phòng xử lý</small><strong>{department}</strong></div><div><small>Hạn xử lý</small><strong>{formatDate(ticket.due_at)}</strong></div></div>
+        <p className="prewrap">{ticket.description}</p>
+        {ticket.result && <div className="result"><h2><CircleCheck size={19}/> Kết quả xử lý</h2><p className="prewrap">{ticket.result}</p></div>}
+        {profile.role==='handler' && ticket.status==='waiting' && <ActionForm operation="claim" id={ticket.id} label="Nhận ticket"/>}
+        {profile.role==='handler' && ticket.status==='working' && ticket.assignee_id===profile.id && <ActionForm operation="complete" id={ticket.id} label="Hoàn tất ticket">
+          <label>Kết quả xử lý<textarea name="result" rows={5} required maxLength={10000} placeholder="Ghi nội dung đã xử lý và kết quả bàn giao"/></label>
+        </ActionForm>}
+      </section>
+      <aside className="card padded"><h2>Lịch sử xử lý</h2><ol className="timeline">{events.map(e=><li key={e.id}><span><Check size={13}/></span><div><strong>{e.status==='waiting'?'Đã gửi ticket':e.status==='working'?'Đã nhận ticket':'Đã hoàn tất'}</strong><small>{formatDate(e.created_at)}</small></div></li>)}</ol></aside>
+    </div>
+  </>;
+}
+export function Notifications({items}:{items:Notice[]}) {
+  return <><Heading title="Thông báo" description="Kết quả xử lý các yêu cầu bạn đã gửi."/><section className="card">
+    {items.length===0?<Empty label="Bạn chưa có thông báo."/>:items.map(n=><div className="activity-row" key={n.id}>
+      <span className="metric-icon"><CircleCheck size={20}/></span><div className="activity-body"><Link href={'/?ticket='+n.ticket_id}>{ticketCode(n.ticket_id)} đã hoàn tất</Link><small>{formatDate(n.created_at)}{!n.read_at?' · Chưa đọc':''}</small></div>
+      {!n.read_at&&<ActionForm operation="read" id={n.id} label="Đánh dấu đã đọc" variant="secondary" inline/>}
+    </div>)}
+  </section></>;
+}
+export function Departments({items}:{items:Department[]}) {
+  return <><Heading title="Phòng ban" description="Quản lý các phòng ban tiếp nhận ticket."/><div className="detail-grid">
+    <section className="card"><div className="card-head"><h2>Danh sách phòng ban</h2></div>{items.length===0?<Empty label="Chưa có phòng ban."/>:items.map(d=><div className="activity-row" key={d.id}><span className="metric-icon"><Layers3 size={18}/></span><strong>{d.name}</strong></div>)}</section>
+    <section className="card padded"><h2>Tạo phòng ban</h2><ActionForm operation="department" label="Tạo phòng ban"><label>Tên phòng ban<input name="name" required maxLength={100}/></label></ActionForm></section>
+  </div></>;
+}
+export function Accounts({items,departments,profile}:{items:Profile[];departments:Department[];profile:Profile}) {
+  return <><Heading title="Tài khoản" description="Mời nhân viên và cấu hình quyền sử dụng hệ thống."/><div className="detail-grid">
+    <section className="card"><div className="card-head"><h2>Danh sách tài khoản</h2></div>{items.map(p=><details className="account" key={p.id+':'+p.role+':'+p.department_id+':'+p.active}>
+      <summary><span><strong>{p.name}</strong><small>{p.email}</small></span><span className={'badge '+(p.active?'done':'waiting')}>{p.active?'Hoạt động':'Đã khóa'}</span></summary>
+      <p className="muted">{roles[p.role]}{p.department_id?' · '+(departments.find(d=>d.id===p.department_id)?.name ?? ''):''}</p>
+      {p.id!==profile.id && <ActionForm operation="account" id={p.id} label="Lưu cấu hình">
+        <RoleFields departments={departments} role={p.role} department={p.department_id}/>
+        <label className="check"><input type="checkbox" name="active" defaultChecked={p.active}/> Cho phép truy cập hệ thống</label>
+      </ActionForm>}
+    </details>)}</section>
+    <section className="card padded"><h2>Mời tài khoản</h2><ActionForm operation="invite" label="Gửi lời mời">
+      <label>Họ và tên<input name="name" required maxLength={100}/></label><label>Email công việc<input name="email" type="email" required maxLength={254}/></label>
+      <RoleFields departments={departments}/>
+    </ActionForm></section>
+  </div></>;
+}
+export function Kpi({scores,pending,people,month}:{scores:Score[];pending:Score[];people:Profile[];month:string}) {
+  const employeeName = (id:string) => people.find(p=>p.id===id)?.name ?? 'Nhân viên';
+  const rows = new Map<string,{count:number;onTime:number;total:number}>();
+  for (const score of scores) {
+    const row = rows.get(score.handler_id) ?? {count:0,onTime:0,total:0};
+    row.count++;
+    row.onTime += Number(score.points===10);
+    row.total += score.points;
+    rows.set(score.handler_id,row);
+  }
+  const format = new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
+  return <><Heading title="Báo cáo KPI" description="Theo dõi kết quả xử lý và duyệt điểm cho nhân viên."/>
+    <section className="card report"><div className="card-head"><h2>Kết quả đã duyệt</h2>
+      <form className="month-form" action="/"><input name="view" value="kpi" type="hidden"/><label className="sr-only" htmlFor="report-month">Tháng báo cáo</label>
+        <input id="report-month" type="month" name="month" defaultValue={month} key={month} max={monthOf(new Date().toISOString())} required/><button className="button secondary">Xem báo cáo</button></form></div>
+      {rows.size===0?<Empty label="Chưa có điểm được duyệt trong tháng này."/>:<div className="table-scroll"><table><thead><tr><th>Nhân viên</th><th>Ticket đã duyệt</th><th>Đúng hạn</th><th>Điểm trung bình</th></tr></thead>
+      <tbody>{Array.from(rows,([id,row])=><tr key={id}><td>{employeeName(id)}</td><td>{row.count}</td><td>{format.format(row.onTime/row.count*100)}%</td><td>{format.format(row.total/row.count)} / 10</td></tr>)}</tbody></table></div>}
+    </section>
+    <section className="card"><div className="card-head"><h2>Chờ duyệt điểm</h2><span className="muted">{pending.length} ticket</span></div>
+      {pending.length===0?<Empty label="Không có điểm KPI chờ duyệt."/>:pending.map(s=><div className="activity-row" key={s.ticket_id}>
+        <span className="metric-icon"><ListChecks size={19}/></span><div className="activity-body"><Link href={'/?ticket='+s.ticket_id}>{ticketCode(s.ticket_id)} · {employeeName(s.handler_id)}</Link><small>{formatDate(s.completed_at)} · {s.points===10?'Đúng hạn':'Trễ hạn'}</small></div>
+        <span className="badge done">{s.points} / 10</span><ActionForm operation="approve" id={s.ticket_id} label="Duyệt" variant="secondary" inline/>
+      </div>)}
+    </section>
+  </>;
+}

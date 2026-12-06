@@ -114,6 +114,13 @@ textarea{resize:vertical}
 .account summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:.6rem}
 .account summary>span:first-child{overflow-wrap:anywhere}
 .account p,.account form{margin-top:.75rem}
+.account-access,.account-history{margin-top:1rem;padding-top:.75rem;border-top:1px solid var(--line)}
+.account-access form{margin-top:0}
+.account-history summary{width:max-content;font-weight:650;font-size:.875rem}
+.account-history ol{margin-top:.75rem}
+.badge.banned{background:#fff0ef;color:#a32c24}
+.button.danger{background:#a32c24;color:#fff}
+.button.danger:hover{background:#87251e}
 .report{margin-bottom:1rem}
 .month-form{display:flex;gap:.45rem;align-items:center}
 .month-form input{width:auto}

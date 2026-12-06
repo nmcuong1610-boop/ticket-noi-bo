@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {Activity, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Clock3, Inbox, Layers3, LayoutGrid, ListChecks, LogOut, Plus, Settings2, Users} from 'lucide-react';
-import {formatDate,monthOf,roles,statuses,type Department,type Event,type Notice,type Profile,type Score,type Status,type Ticket} from '../lib/model';
+import {formatDate,monthOf,roles,statuses,type AccountBanEvent,type Department,type Event,type Notice,type Profile,type Score,type Status,type Ticket} from '../lib/model';
 import {ActionForm,DepartmentField,RoleFields,SignIn} from './forms';
 import {logout} from './actions';
 
@@ -14,7 +14,7 @@ export function AuthScreen({setup=false,expired=false,disabled=false}:{setup?:bo
       <div className="mobile-brand"><Brand/></div>
       <h1>{setup?'Kết nối Supabase':'Đăng nhập'}</h1>
       {setup ? <><p className="muted">Cấu hình dự án Supabase để bắt đầu sử dụng hệ thống ticket.</p><p className="feedback">Khai báo biến môi trường từ <code>.env.example</code> và áp dụng migration theo hướng dẫn trong <code>README.md</code>.</p></>
-        : disabled ? <><p className="feedback error">Tài khoản chưa được cấp quyền hoặc đã bị khóa.</p><form action={logout}><button className="button primary">Đăng xuất</button></form></>
+        : disabled ? <><p className="feedback error">Tài khoản chưa được cấp quyền hoặc đã bị cấm truy cập.</p><form action={logout}><button className="button primary">Đăng xuất</button></form></>
         : <><p className="muted">Sử dụng tài khoản công việc được quản trị viên cấp.</p><SignIn expired={expired}/></>}
     </div></section>
   </main>;
@@ -125,15 +125,35 @@ export function Departments({items}:{items:Department[]}) {
     <section className="card padded"><h2>Tạo phòng ban</h2><ActionForm operation="department" label="Tạo phòng ban"><label>Tên phòng ban<input name="name" required maxLength={100}/></label></ActionForm></section>
   </div></>;
 }
-export function Accounts({items,departments,profile}:{items:Profile[];departments:Department[];profile:Profile}) {
+export function Accounts({items,departments,profile,banEvents=[]}:{items:Profile[];departments:Department[];profile:Profile;banEvents?:AccountBanEvent[]}) {
+  const names = new Map(items.map(item=>[item.id,item.name]));
+  const history = new Map<string,AccountBanEvent[]>();
+  for (const event of banEvents) {
+    const events = history.get(event.account_id) ?? [];
+    events.push(event);
+    history.set(event.account_id,events);
+  }
   return <><Heading title="Tài khoản" description="Mời nhân viên và cấu hình quyền sử dụng hệ thống."/><div className="detail-grid">
-    <section className="card"><div className="card-head"><h2>Danh sách tài khoản</h2></div>{items.map(p=><details className="account" key={p.id+':'+p.role+':'+p.department_id+':'+p.active}>
-      <summary><span><strong>{p.name}</strong><small>{p.email}</small></span><span className={'badge '+(p.active?'done':'waiting')}>{p.active?'Hoạt động':'Đã khóa'}</span></summary>
+    <section className="card"><div className="card-head"><h2>Danh sách tài khoản</h2></div>{items.map(p=><details className="account" key={p.id}>
+      <summary><span><strong>{p.name}</strong><small>{p.email}</small></span><span className={'badge '+(p.active?'done':'banned')}>{p.active?'Hoạt động':'Đã cấm'}</span></summary>
       <p className="muted">{roles[p.role]}{p.department_id?' · '+(departments.find(d=>d.id===p.department_id)?.name ?? ''):''}</p>
-      {p.id!==profile.id && <ActionForm operation="account" id={p.id} label="Lưu cấu hình">
-        <RoleFields departments={departments} role={p.role} department={p.department_id}/>
-        <label className="check"><input type="checkbox" name="active" defaultChecked={p.active}/> Cho phép truy cập hệ thống</label>
-      </ActionForm>}
+      {p.id!==profile.id && <>
+        <ActionForm operation="account" id={p.id} label="Lưu cấu hình">
+          <RoleFields key={p.role+':'+p.department_id} departments={departments} role={p.role} department={p.department_id}/>
+        </ActionForm>
+        <div className="account-access">
+          {p.active ? <ActionForm key="ban" operation="ban" id={p.id} label="Cấm tài khoản" variant="danger">
+            <label>Lý do cấm<textarea name="reason" rows={2} maxLength={500} required/></label>
+          </ActionForm> : <ActionForm key="unban" operation="unban" id={p.id} label="Gỡ cấm" variant="secondary"/>}
+        </div>
+      </>}
+      {history.has(p.id) && <details className="account-history"><summary>Lịch sử cấm tài khoản</summary>
+        <ol className="timeline">{history.get(p.id)?.map(event=><li key={event.id}><div>
+          <strong>{event.banned?'Đã cấm':'Đã gỡ cấm'}</strong>
+          <small>{formatDate(event.created_at)} · {names.get(event.actor_id) ?? 'Quản trị viên'}</small>
+          {event.reason && <small className="prewrap">{event.reason}</small>}
+        </div></li>)}</ol>
+      </details>}
     </details>)}</section>
     <section className="card padded"><h2>Mời tài khoản</h2><ActionForm operation="invite" label="Gửi lời mời">
       <label>Họ và tên<input name="name" required maxLength={100}/></label><label>Email công việc<input name="email" type="email" required maxLength={254}/></label>

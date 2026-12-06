@@ -1,5 +1,5 @@
 import {supabase} from '../lib/supabase';
-import {monthOf,roles,type Department,type Event,type Notice,type Profile,type Role,type Score,type Status,type Ticket} from '../lib/model';
+import {monthOf,roles,type AccountBanEvent,type Department,type Event,type Notice,type Profile,type Role,type Score,type Status,type Ticket} from '../lib/model';
 import {cookies} from 'next/headers';
 import {LocalPreview} from './local-preview';
 import {Accounts,AuthScreen,Departments,Detail,Heading,Kpi,NewTicket,Notifications,Shell,TicketList} from './ui';
@@ -57,8 +57,11 @@ export default async function Page({searchParams}:{searchParams:Promise<Search>}
 
     if (view==='departments') content=<Departments items={departments}/>;
     else if (view==='accounts') {
-      const items = await readAll<Profile>((a,b)=>db.from('profiles').select('*').order('name').order('id').range(a,b).returns<Profile[]>());
-      content=<Accounts items={items} departments={departments} profile={profile}/>;
+      const [items,banEvents] = await Promise.all([
+        readAll<Profile>((a,b)=>db.from('profiles').select('*').order('name').order('id').range(a,b).returns<Profile[]>()),
+        readAll<AccountBanEvent>((a,b)=>db.from('account_ban_events').select('*').order('id',{ascending:false}).range(a,b).returns<AccountBanEvent[]>()),
+      ]);
+      content=<Accounts items={items} departments={departments} profile={profile} banEvents={banEvents}/>;
     } else if (view==='notifications') {
       const items = await readAll<Notice>((a,b)=>db.from('notifications').select('*').order('id',{ascending:false}).range(a,b).returns<Notice[]>());
       content=<Notifications items={items}/>;

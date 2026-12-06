@@ -47,13 +47,13 @@ returning id;
 ## Kiểm thử nghiệm thu
 
 - Chạy `npm run typecheck` và `npm run build`.
-- Tạo hai phòng ban và mời đủ bốn vai trò, gồm hai nhân viên xử lý cùng phòng và một nhân viên xử lý khác phòng. Kiểm tra đường dẫn chi tiết và truy vấn bằng phiên sai quyền, kể cả sau khi khóa tài khoản.
+- Tạo hai phòng ban và mời đủ bốn vai trò, gồm hai nhân viên xử lý cùng phòng và một nhân viên xử lý khác phòng. Kiểm tra đường dẫn chi tiết và truy vấn bằng phiên sai quyền. Trong **Tài khoản**, cấm một nhân viên thử nghiệm với lý do, xác nhận phiên đang mở mất quyền truy cập, rồi gỡ cấm và kiểm tra lịch sử.
 - Gửi một ticket và mở hàng chờ trong hai phiên độc lập. Bấm nhận đồng thời. Chỉ một phiên được nhận. Hoàn tất bằng người đã nhận rồi thử gửi lại. Lịch sử hoàn tất, điểm và thông báo chỉ xuất hiện một lần.
 - Giữ trang chi tiết mở trong phiên người tạo khi người xử lý hoàn tất. Xác nhận kết quả xuất hiện, sau đó thử ngắt mạng rồi kết nối lại. Đăng xuất và đăng nhập lại để xác nhận thông báo chưa đọc vẫn còn.
 - Kiểm tra ticket đúng hạn được 10 điểm, ticket trễ được 5 điểm. Dùng thời điểm gần ranh giới tháng 00:00 giờ Việt Nam trong dữ liệu kiểm thử. Xác nhận điểm chờ duyệt chưa vào báo cáo, sau khi duyệt thuộc tháng hoàn tất.
 - Dùng màn hình nhỏ để kiểm tra đăng nhập, gửi ticket, nhận ticket, nhập kết quả và duyệt điểm.
 
-Nếu khóa tài khoản đang có ticket dở dang, ticket vẫn thuộc người đã nhận và tiếp tục xử lý được sau khi mở khóa. Đổi vai trò hoặc phòng ban của người đang giữ ticket chỉ thực hiện được sau khi ticket hoàn tất.
+Lệnh cấm có hiệu lực đến khi quản trị viên gỡ cấm. Ticket dở dang vẫn thuộc người đã nhận và có thể tiếp tục xử lý sau khi gỡ cấm. Đổi vai trò hoặc phòng ban của người đang giữ ticket chỉ thực hiện được sau khi ticket hoàn tất.
 
 ## Design system
 

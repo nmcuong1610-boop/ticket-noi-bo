@@ -24,7 +24,7 @@ export async function login(_:ActionResult, form:FormData):Promise<ActionResult>
   const {data:profile} = await client.from('profiles').select('active').eq('id',data.user.id).maybeSingle();
   if (!profile?.active) {
     await client.auth.signOut({scope:'local'});
-    return {error:'Tài khoản chưa được cấp quyền hoặc đã bị khóa.'};
+    return {error:'Tài khoản chưa được cấp quyền hoặc đã bị cấm truy cập.'};
   }
   redirect('/');
 }
@@ -43,7 +43,7 @@ export async function setPassword(_:ActionResult,form:FormData):Promise<ActionRe
   const {data:{user}} = await client.auth.getUser();
   if (!user) return {error:'Phiên thiết lập đã hết hạn. Vui lòng mở lại liên kết hợp lệ.'};
   const {data:profile} = await client.from('profiles').select('active').eq('id',user.id).maybeSingle();
-  if (!profile?.active) return {error:'Tài khoản chưa được cấp quyền hoặc đã bị khóa.'};
+  if (!profile?.active) return {error:'Tài khoản chưa được cấp quyền hoặc đã bị cấm truy cập.'};
   const {error} = await client.auth.updateUser({password});
   if (error) return {error:'Không thể lưu mật khẩu. Hãy dùng mật khẩu mạnh hơn hoặc thử lại.'};
   redirect('/');
@@ -73,6 +73,16 @@ export async function mutate(_:ActionResult,form:FormData):Promise<ActionResult>
     case 'approve': response = await client.rpc('approve_score',{p_id:id}); break;
     case 'read': response = await client.rpc('read_notification',{p_id:id}); break;
     case 'department': response = await client.rpc('create_department',{p_name:field(form,'name')}); break;
+    case 'ban':
+    case 'unban': {
+      if (!uuid.test(rawId)) return {error:'Tài khoản không hợp lệ.'};
+      response = await client.rpc('set_account_banned',{
+        p_id:rawId,p_banned:operation==='ban',p_reason:operation==='ban' ? field(form,'reason') : null,
+      });
+      if (response.error) return {error:errorText(response.error)};
+      revalidatePath('/');
+      return {success:operation==='ban' ? 'Đã cấm tài khoản.' : 'Đã gỡ cấm tài khoản.'};
+    }
     case 'account':
     case 'invite': {
       const role = field(form,'role') as Role;
@@ -81,7 +91,7 @@ export async function mutate(_:ActionResult,form:FormData):Promise<ActionResult>
       if (department !== null && !uuid.test(department)) return {error:'Hãy chọn phòng ban.'};
       if (operation === 'account') {
         if (!uuid.test(rawId)) return {error:'Tài khoản không hợp lệ.'};
-        response = await client.rpc('configure_account',{p_id:rawId,p_role:role,p_department:department,p_active:form.get('active') === 'on'});
+        response = await client.rpc('configure_account',{p_id:rawId,p_role:role,p_department:department});
         break;
       }
       const {data} = await client.from('profiles').select('role,active').eq('id',user.id).maybeSingle<Pick<Profile,'role'|'active'>>();

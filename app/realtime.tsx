@@ -9,7 +9,6 @@ export function LiveUpdates({profile}:{profile:Profile}) {
   const router = useRouter();
   const {id,role,department_id} = profile;
   useEffect(()=>{
-    if (role === 'admin') return;
     const client = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
     let refreshTimer:ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
@@ -19,7 +18,8 @@ export function LiveUpdates({profile}:{profile:Profile}) {
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     const ticketFilter = role === 'requester' ? 'creator_id=eq.'+id : 'department_id=eq.'+department_id;
     const channel = client.channel('tickets-dashboard-'+id)
-      .on('postgres_changes',{event:'*',schema:'public',table:'tickets',filter:ticketFilter},refresh);
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+id},refresh);
+    if (role !== 'admin') channel.on('postgres_changes',{event:'*',schema:'public',table:'tickets',filter:ticketFilter},refresh);
     if (role === 'requester') channel.on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'recipient_id=eq.'+id},refresh);
     if (role === 'manager') channel.on('postgres_changes',{event:'*',schema:'public',table:'kpi_scores',filter:'department_id=eq.'+department_id},refresh);
     channel.subscribe(status=>{if (status === 'SUBSCRIBED') refresh();});

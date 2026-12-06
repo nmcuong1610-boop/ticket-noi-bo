@@ -1,9 +1,11 @@
 'use client';
 
-import {startTransition, useActionState, useState, type FormEvent, type ReactNode} from 'react';
+import {startTransition, useActionState, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {useFormStatus} from 'react-dom';
 import {login,mutate,setPassword,type ActionResult} from './actions';
+import {postComment} from './ticket-comments';
 import {roles,type Department,type Role} from '../lib/model';
+import {TICKET_IMAGE_BYTES,TICKET_IMAGE_TYPES} from '../lib/ticket-images';
 
 export function Feedback({state}:{state:ActionResult}) {
   if (state.error) return <p className="feedback error" role="alert">{state.error}</p>;
@@ -27,6 +29,39 @@ export function ActionForm({operation,id,label,children,variant,inline=false}:{o
     <input type="hidden" name="operation" value={operation}/>
     {id !== undefined && <input type="hidden" name="id" value={id}/>}
     {children}<Submit variant={variant} saving={pending}>{label}</Submit><Feedback state={state}/>
+  </form>;
+}
+export function CommentForm({ticket}:{ticket:number}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const requestId = useRef<string|null>(null);
+  const [state,action,pending] = useActionState(async (previous:ActionResult,input:FormData)=>{
+    const result = await postComment(previous,input);
+    if (result.success) {
+      formRef.current?.reset();
+      requestId.current = null;
+    }
+    return result;
+  },{});
+  return <form ref={formRef} action={action} className="stack" onSubmit={event=>{
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    requestId.current ??= crypto.randomUUID();
+    data.set('request_id',requestId.current);
+    startTransition(()=>action(data));
+  }}>
+    <input type="hidden" name="id" value={ticket}/>
+    <fieldset className="comment-fields stack" disabled={pending}>
+      <label>Bình luận<textarea name="body" rows={3} maxLength={4000} placeholder="Viết cập nhật hoặc câu hỏi về ticket"/></label>
+      <label>Đính kèm ảnh (JPG, PNG, WebP · tối đa 3 MB)
+        <input name="image" type="file" accept={Object.values(TICKET_IMAGE_TYPES).join(',')} onChange={event=>{
+          const input = event.currentTarget;
+          input.setCustomValidity((input.files?.[0]?.size ?? 0)>TICKET_IMAGE_BYTES ? 'Ảnh phải nhỏ hơn hoặc bằng 3 MB.' : '');
+        }}/>
+      </label>
+      <Submit saving={pending}>Gửi trao đổi</Submit>
+    </fieldset>
+    <Feedback state={state}/>
   </form>;
 }
 export function SignIn({expired}:{expired:boolean}) {

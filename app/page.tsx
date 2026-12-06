@@ -1,5 +1,5 @@
 import {supabase} from '../lib/supabase';
-import {monthOf,roles,type AccountBanEvent,type Department,type Event,type Notice,type Profile,type Role,type Score,type Status,type Ticket} from '../lib/model';
+import {monthOf,roles,type AccountBanEvent,type Department,type Event,type Notice,type Profile,type Role,type Score,type Status,type Ticket,type TicketComment} from '../lib/model';
 import {cookies} from 'next/headers';
 import {LocalPreview} from './local-preview';
 import {Accounts,AuthScreen,Departments,Detail,Heading,Kpi,NewTicket,Notifications,Shell,TicketList} from './ui';
@@ -37,11 +37,15 @@ export default async function Page({searchParams}:{searchParams:Promise<Search>}
   const profile = profileResult.data;
   if (!profile?.active) return <AuthScreen disabled/>;
 
-  let view = profile.role==='admin' ? (params.view==='departments'?'departments':'accounts') : 'tickets';
+  const admin = profile.role==='admin';
+  const canRequest = admin || profile.role==='requester';
+  const canReviewKpi = admin || profile.role==='manager';
+  let view = admin && params.view!=='tickets' && typeof params.status!=='string' ? 'accounts' : 'tickets';
   const ticketId = typeof params.ticket==='string' ? Number(params.ticket) : NaN;
-  if (profile.role!=='admin' && Number.isSafeInteger(ticketId) && ticketId>0) view='detail';
-  else if (profile.role==='requester' && (params.view==='new' || params.view==='notifications')) view=params.view;
-  else if (profile.role==='manager' && params.view==='kpi') view='kpi';
+  if (Number.isSafeInteger(ticketId) && ticketId>0) view='detail';
+  else if (canRequest && (params.view==='new' || params.view==='notifications')) view=params.view;
+  else if (canReviewKpi && params.view==='kpi') view='kpi';
+  else if (admin && (params.view==='accounts' || params.view==='departments')) view=params.view;
 
   let content:React.ReactNode;
   let deptName:string|undefined;
@@ -49,7 +53,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Search>}
   try {
     const [departments,unreadResult] = await Promise.all([
       readAll<Department>((a,b)=>db.from('departments').select('*').order('name').order('id').range(a,b).returns<Department[]>()),
-      profile.role==='requester' ? db.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null) : null,
+      canRequest ? db.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null) : null,
     ]);
     if (unreadResult?.error) throw new Error(unreadResult.error.message);
     unread = unreadResult?.count ?? 0;
@@ -67,11 +71,13 @@ export default async function Page({searchParams}:{searchParams:Promise<Search>}
       content=<Notifications items={items}/>;
     } else if (view==='new') content=<NewTicket departments={departments}/>;
     else if (view==='detail') {
-      const [ticket, events] = await Promise.all([
+      const [ticket, events, comments] = await Promise.all([
         db.from('tickets').select('*').eq('id',ticketId).maybeSingle<Ticket>().then(unwrap),
         db.from('ticket_events').select('id,status,created_at').eq('ticket_id',ticketId).order('id').returns<Event[]>().then(unwrap),
+        readAll<TicketComment>((a,b)=>db.from('ticket_comments').select('id,author_name,body,image_path,created_at').eq('ticket_id',ticketId)
+          .order('created_at').order('id').range(a,b).returns<TicketComment[]>()),
       ]);
-      content=<Detail key={ticketId} ticket={ticket} events={events ?? []} department={departments.find(d=>d.id===ticket?.department_id)?.name} profile={profile}/>;
+      content=<Detail key={ticketId} ticket={ticket} events={events ?? []} comments={comments} department={departments.find(d=>d.id===ticket?.department_id)?.name} profile={profile}/>;
     } else if (view==='kpi') {
       const current = monthOf(new Date().toISOString());
       const month = typeof params.month==='string' && /^[2-9]\d{3}-(0[1-9]|1[0-2])$/.test(params.month) && params.month<=current ? params.month : current;
@@ -101,5 +107,5 @@ export default async function Page({searchParams}:{searchParams:Promise<Search>}
     console.error('Dashboard:',error instanceof Error?error.message:error);
     content=<Heading title="Không tải được dữ liệu" description="Kiểm tra kết nối và thử tải lại trang."/>;
   }
-  return <Shell profile={profile} department={deptName} view={view} unread={unread}><LiveUpdates profile={profile}/>{content}</Shell>;
+  return <Shell profile={profile} department={deptName} view={view} unread={unread}><LiveUpdates profile={profile} ticketId={view==='detail'?ticketId:undefined}/>{content}</Shell>;
 }

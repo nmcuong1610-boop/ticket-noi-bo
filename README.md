@@ -51,6 +51,8 @@ returning id;
 - Gửi một ticket và mở hàng chờ trong hai phiên độc lập. Bấm nhận đồng thời. Chỉ một phiên được nhận. Hoàn tất bằng người đã nhận rồi thử gửi lại. Lịch sử hoàn tất, điểm và thông báo chỉ xuất hiện một lần.
 - Giữ trang chi tiết mở trong phiên người tạo khi người xử lý hoàn tất. Xác nhận kết quả xuất hiện, sau đó thử ngắt mạng rồi kết nối lại. Đăng xuất và đăng nhập lại để xác nhận thông báo chưa đọc vẫn còn.
 - Kiểm tra ticket đúng hạn được 10 điểm, ticket trễ được 5 điểm. Dùng thời điểm gần ranh giới tháng 00:00 giờ Việt Nam trong dữ liệu kiểm thử. Xác nhận điểm chờ duyệt chưa vào báo cáo, sau khi duyệt thuộc tháng hoàn tất.
+- Với quản trị viên, mở tất cả ticket, tạo ticket, nhận và hoàn tất ticket, rồi duyệt KPI của các phòng ban. Khi quản trị viên hoàn tất thay người đã nhận, điểm thuộc về người nhận ticket.
+- Trong **Trao đổi**, gửi một bình luận và một ảnh JPG, PNG hoặc WebP tối đa 3 MB. Xác nhận người có quyền thấy nội dung trong ticket, ảnh tải được, còn phiên sai quyền và phiên chưa đăng nhập không mở được URL ảnh.
 - Dùng màn hình nhỏ để kiểm tra đăng nhập, gửi ticket, nhận ticket, nhập kết quả và duyệt điểm.
 
 Lệnh cấm có hiệu lực đến khi quản trị viên gỡ cấm. Ticket dở dang vẫn thuộc người đã nhận và có thể tiếp tục xử lý sau khi gỡ cấm. Đổi vai trò hoặc phòng ban của người đang giữ ticket chỉ thực hiện được sau khi ticket hoàn tất.

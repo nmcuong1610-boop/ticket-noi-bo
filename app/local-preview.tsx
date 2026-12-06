@@ -23,26 +23,28 @@ export function LocalPreview({params,role}:{params:Search;role:Role}) {
   ];
   let view = 'tickets';
   let content:React.ReactNode;
+  const admin = role==='admin';
+  const canRequest = admin || role==='requester';
   const ticket = tickets.find(t=>String(t.id)===params.ticket);
   const notices = [{id:1,ticket_id:23,read_at:null,created_at:now}];
   const score = {ticket_id:23,handler_id:'handler',points:10,approved_at:null,completed_at:now};
 
-  if (role==='admin') {
-    view = params.view==='departments'?'departments':'accounts';
-    content = view==='departments' ? <Departments items={departments}/> : <Accounts items={Object.values(people)} departments={departments} profile={profile}/>;
-  } else if (ticket) {
+  if (ticket) {
     view = 'detail';
     const trail = (['waiting','working','done'] as const).slice(0,['waiting','working','done'].indexOf(ticket.status)+1);
-    content = <Detail ticket={ticket} department={departments[0].name} events={trail.map((status,id)=>({id,status,created_at:now}))} profile={profile}/>;
-  } else if (role==='requester' && params.view==='new') {
+    content = <Detail key={ticket.id} ticket={ticket} department={departments[0].name} events={trail.map((status,id)=>({id,status,created_at:now}))} profile={profile}/>;
+  } else if (canRequest && params.view==='new') {
     view='new';
     content=<NewTicket departments={departments}/>;
-  } else if (role==='requester' && params.view==='notifications') {
+  } else if (canRequest && params.view==='notifications') {
     view='notifications';
     content=<Notifications items={notices}/>;
-  } else if (role==='manager' && params.view==='kpi') {
+  } else if ((admin || role==='manager') && params.view==='kpi') {
     view='kpi';
     content=<Kpi scores={[{...score,ticket_id:22,approved_at:now}]} pending={[score]} people={Object.values(people)} month={monthOf(now)}/>;
+  } else if (admin && params.view!=='tickets' && typeof params.status!=='string') {
+    view = params.view==='departments'?'departments':'accounts';
+    content = view==='departments' ? <Departments items={departments}/> : <Accounts items={Object.values(people)} departments={departments} profile={profile}/>;
   } else {
     const status = ['waiting','working','done'].find(s=>s===params.status) ?? 'all';
     content=<TicketList profile={profile} departments={departments} tickets={tickets.filter(t=>status==='all'||t.status===status)} totals={{waiting:1,working:1,done:2}} status={status} page={1}/>;

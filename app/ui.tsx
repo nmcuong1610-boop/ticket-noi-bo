@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {Activity, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Clock3, Inbox, Layers3, LayoutGrid, ListChecks, LogOut, Plus, Settings2, Users} from 'lucide-react';
-import {formatDate,monthOf,roles,statuses,type AccountBanEvent,type Department,type Event,type Notice,type Profile,type Score,type Status,type Ticket} from '../lib/model';
-import {ActionForm,DepartmentField,RoleFields,SignIn} from './forms';
+import {formatDate,monthOf,roles,statuses,type AccountBanEvent,type Department,type Event,type Notice,type Profile,type Score,type Status,type Ticket,type TicketComment} from '../lib/model';
+import {ActionForm,CommentForm,DepartmentField,RoleFields,SignIn} from './forms';
 import {logout} from './actions';
 
 export function Brand() {
@@ -22,9 +22,14 @@ export function AuthScreen({setup=false,expired=false,disabled=false}:{setup?:bo
 const names:Record<string,string> = {tickets:'Tổng quan',new:'Tạo ticket',detail:'Chi tiết ticket',accounts:'Tài khoản',departments:'Phòng ban',kpi:'Báo cáo KPI',notifications:'Thông báo'};
 const ticketCode = (id:number) => '#TK-' + String(id).padStart(4,'0');
 export function Shell({profile,department,view,unread,children}:{profile:Profile;department?:string;view:string;unread:number;children:React.ReactNode}) {
-  const links = profile.role === 'admin'
-    ? [{view:'accounts',Icon:Users},{view:'departments',Icon:Settings2}]
-    : [{view:'tickets',Icon:LayoutGrid},...(profile.role==='manager'?[{view:'kpi',Icon:Activity}]:[]),...(profile.role==='requester'?[{view:'notifications',Icon:Bell}]:[])];
+  const admin = profile.role==='admin';
+  const canRequest = admin || profile.role==='requester';
+  const links = [
+    {view:'tickets',Icon:LayoutGrid},
+    ...(admin || profile.role==='manager' ? [{view:'kpi',Icon:Activity}] : []),
+    ...(canRequest ? [{view:'notifications',Icon:Bell}] : []),
+    ...(admin ? [{view:'accounts',Icon:Users},{view:'departments',Icon:Settings2}] : []),
+  ];
   const active = ['new','detail'].includes(view)?'tickets':view;
   return <div className="shell">
     <aside className="sidebar">
@@ -41,7 +46,7 @@ export function Shell({profile,department,view,unread,children}:{profile:Profile
     <div className="workspace">
       <header className="topbar"><span><Layers3 size={16}/> Công việc <ChevronRight size={14}/> <strong>{names[view]}</strong></span>
         {department && <span className="department-label">{department}</span>}
-        {profile.role==='requester' && <Link className="icon-button bell" href="/?view=notifications" aria-label={unread?'Thông báo, '+unread+' chưa đọc':'Thông báo'}><Bell size={19}/>{unread>0 && <i/>}</Link>}
+        {canRequest && <Link className="icon-button bell" href="/?view=notifications" aria-label={unread?'Thông báo, '+unread+' chưa đọc':'Thông báo'}><Bell size={19}/>{unread>0 && <i/>}</Link>}
       </header>
       <main className="main-content">{children}</main>
     </div>
@@ -52,15 +57,15 @@ export function Heading({title,description,children}:{title:string;description?:
 }
 export function Badge({status}:{status:Status}) {return <span className={'badge '+status}><i/>{statuses[status]}</span>}
 function Empty({label}:{label:string}) {return <div className="empty"><Inbox size={25}/><p>{label}</p></div>}
-function Back() {return <Link className="back" href="/"><ChevronLeft size={17}/> Danh sách ticket</Link>}
+function Back() {return <Link className="back" href="/?view=tickets"><ChevronLeft size={17}/> Danh sách ticket</Link>}
 export function TicketList({profile,departments,tickets,totals,status,page}:{profile:Profile;departments:Department[];tickets:Ticket[];totals:Record<Status,number>;status:string;page:number}) {
   const count = totals.waiting+totals.working+totals.done;
   const found = status==='all'?count:totals[status as Status];
   const cards = [{label:'Tổng số ticket',value:count,Icon:ClipboardList,key:'all'}, {label:'Chờ nhận',value:totals.waiting,Icon:Inbox,key:'waiting'}, {label:'Đang xử lý',value:totals.working,Icon:Clock3,key:'working'}, {label:'Hoàn tất',value:totals.done,Icon:CircleCheck,key:'done'}];
-  const title = profile.role==='requester'?'Ticket của tôi':profile.role==='handler'?'Hàng chờ xử lý':'Ticket phòng ban';
-  const subtitle = profile.role==='requester'?'Theo dõi yêu cầu đã gửi và kết quả xử lý.':profile.role==='handler'?'Nhận yêu cầu từ phòng ban và cập nhật kết quả.':'Theo dõi tiến độ xử lý công việc của phòng ban.';
+  const title = profile.role==='admin'?'Tất cả ticket':profile.role==='requester'?'Ticket của tôi':profile.role==='handler'?'Hàng chờ xử lý':'Ticket phòng ban';
+  const subtitle = profile.role==='admin'?'Theo dõi và xử lý công việc của tất cả phòng ban.':profile.role==='requester'?'Theo dõi yêu cầu đã gửi và kết quả xử lý.':profile.role==='handler'?'Nhận yêu cầu từ phòng ban và cập nhật kết quả.':'Theo dõi tiến độ xử lý công việc của phòng ban.';
   return <>
-    <Heading title={title} description={subtitle}>{profile.role==='requester' && <Link className="button primary" href="/?view=new"><Plus size={18}/> Tạo ticket</Link>}</Heading>
+    <Heading title={title} description={subtitle}>{(profile.role==='requester' || profile.role==='admin') && <Link className="button primary" href="/?view=new"><Plus size={18}/> Tạo ticket</Link>}</Heading>
     <div className="metrics">{cards.map(({label,value,Icon,key})=><Link key={key} href={'/?status='+key} className={'metric '+key}>
       <span className="metric-icon"><Icon size={19}/></span><small>{label}</small><strong>{value}</strong>
     </Link>)}</div>
@@ -94,21 +99,36 @@ export function NewTicket({departments}:{departments:Department[]}) {
       </ActionForm>}</section>
   </>;
 }
-export function Detail({ticket,department,events,profile}:{ticket:Ticket|null;department?:string;events:Event[];profile:Profile}) {
+export function Detail({ticket,department,events,profile,comments=[]}:{ticket:Ticket|null;department?:string;events:Event[];profile:Profile;comments?:TicketComment[]}) {
   if (!ticket) return <><Back/><Heading title="Không tìm thấy ticket" description="Ticket này không còn trong danh sách bạn có thể truy cập."/></>;
+  const admin = profile.role==='admin';
+  const canClaim = admin || profile.role==='handler';
+  const canComplete = admin || (profile.role==='handler' && ticket.assignee_id===profile.id);
   return <><Back/><Heading title={ticket.title} description={ticketCode(ticket.id)}><Badge status={ticket.status}/></Heading>
     <div className="detail-grid">
       <section className="card padded detail"><h2>Yêu cầu công việc</h2>
         <div className="detail-meta"><div><small>Phòng xử lý</small><strong>{department}</strong></div><div><small>Hạn xử lý</small><strong>{formatDate(ticket.due_at)}</strong></div></div>
         <p className="prewrap">{ticket.description}</p>
         {ticket.result && <div className="result"><h2><CircleCheck size={19}/> Kết quả xử lý</h2><p className="prewrap">{ticket.result}</p></div>}
-        {profile.role==='handler' && ticket.status==='waiting' && <ActionForm operation="claim" id={ticket.id} label="Nhận ticket"/>}
-        {profile.role==='handler' && ticket.status==='working' && ticket.assignee_id===profile.id && <ActionForm operation="complete" id={ticket.id} label="Hoàn tất ticket">
+        {canClaim && ticket.status==='waiting' && <ActionForm operation="claim" id={ticket.id} label="Nhận ticket"/>}
+        {canComplete && ticket.status==='working' && <ActionForm operation="complete" id={ticket.id} label="Hoàn tất ticket">
           <label>Kết quả xử lý<textarea name="result" rows={5} required maxLength={10000} placeholder="Ghi nội dung đã xử lý và kết quả bàn giao"/></label>
         </ActionForm>}
       </section>
       <aside className="card padded"><h2>Lịch sử xử lý</h2><ol className="timeline">{events.map(e=><li key={e.id}><span><Check size={13}/></span><div><strong>{e.status==='waiting'?'Đã gửi ticket':e.status==='working'?'Đã nhận ticket':'Đã hoàn tất'}</strong><small>{formatDate(e.created_at)}</small></div></li>)}</ol></aside>
     </div>
+    <section className="card padded discussion" aria-labelledby="discussion-title">
+      <h2 id="discussion-title">Trao đổi</h2>
+      {comments.length===0 ? <p className="muted">Chưa có trao đổi trong ticket này.</p> :
+        <ol className="comment-list">{comments.map(comment=><li key={comment.id} className="comment">
+          <header><strong>{comment.author_name}</strong><time dateTime={comment.created_at}>{formatDate(comment.created_at)}</time></header>
+          {comment.body && <p className="prewrap">{comment.body}</p>}
+          {comment.image_path && <a className="comment-image" href={'/ticket-image/'+comment.id} target="_blank" rel="noreferrer">
+            <img src={'/ticket-image/'+comment.id} alt={'Ảnh đính kèm của '+comment.author_name} loading="lazy"/>
+          </a>}
+        </li>)}</ol>}
+      <CommentForm ticket={ticket.id}/>
+    </section>
   </>;
 }
 export function Notifications({items}:{items:Notice[]}) {

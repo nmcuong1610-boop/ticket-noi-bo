@@ -87,7 +87,7 @@ export async function mutate(_:ActionResult,form:FormData):Promise<ActionResult>
     case 'invite': {
       const role = field(form,'role') as Role;
       if (!Object.hasOwn(roles,role)) return {error:'Vai trò không hợp lệ.'};
-      const department = role === 'manager' || role === 'handler' ? field(form,'department') : null;
+      const department = role === 'manager' || role === 'employee' ? field(form,'department') : null;
       if (department !== null && !uuid.test(department)) return {error:'Hãy chọn phòng ban.'};
       if (operation === 'account') {
         if (!uuid.test(rawId)) return {error:'Tài khoản không hợp lệ.'};

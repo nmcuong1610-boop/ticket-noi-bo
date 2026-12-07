@@ -17,11 +17,11 @@ export function LiveUpdates({profile,ticketId}:{profile:Profile;ticketId?:number
     };
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     const departmentFilter = 'department_id=eq.'+department_id;
-    const ticketFilter = role==='requester' ? 'creator_id=eq.'+id : departmentFilter;
     const channel = client.channel('tickets-dashboard-'+id)
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+id},refresh);
-    channel.on('postgres_changes',{event:'*',schema:'public',table:'tickets',filter:role==='admin'?undefined:ticketFilter},refresh);
-    if (role==='requester' || role==='admin') channel.on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'recipient_id=eq.'+id},refresh);
+    if (role==='admin' || department_id) channel.on('postgres_changes',{event:'*',schema:'public',table:'tickets',filter:role==='admin'?undefined:departmentFilter},refresh);
+    if (role==='employee') channel.on('postgres_changes',{event:'*',schema:'public',table:'tickets',filter:'creator_id=eq.'+id},refresh);
+    if (role==='employee' || role==='admin') channel.on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'recipient_id=eq.'+id},refresh);
     if (role==='manager' || role==='admin') channel.on('postgres_changes',{event:'*',schema:'public',table:'kpi_scores',filter:role==='admin'?undefined:departmentFilter},refresh);
     if (ticketId) channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'ticket_comments',filter:'ticket_id=eq.'+ticketId},refresh);
     channel.subscribe(status=>{if (status === 'SUBSCRIBED') refresh();});

@@ -132,6 +132,7 @@ textarea{resize:vertical}
 .button.danger:hover{background:#87251e}
 .report{margin-bottom:1rem}
 .report-title{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.ticket-scope{margin-bottom:1rem}
 .month-form{display:flex;gap:.45rem;align-items:center}
 .month-form input{width:auto}
 .login-layout{display:grid;grid-template-columns:minmax(330px, .92fr) minmax(0,1fr);min-height:100vh;background:white}

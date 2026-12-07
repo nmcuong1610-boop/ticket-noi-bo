@@ -81,13 +81,13 @@ export function PasswordForm() {
     <Submit>Lưu mật khẩu</Submit><Feedback state={state}/>
   </form>;
 }
-export function RoleFields({departments,role='requester',department}:{departments:Department[];role?:Role;department?:string|null}) {
+export function RoleFields({departments,role='employee',department}:{departments:Department[];role?:Role;department?:string|null}) {
   const [selected,setSelected] = useState(role);
   return <>
     <label>Vai trò<select name="role" value={selected} onChange={event=>setSelected(event.target.value as Role)}>
       {Object.entries(roles).map(([key,label])=><option value={key} key={key}>{label}</option>)}
     </select></label>
-    {(selected === 'manager' || selected === 'handler') && <DepartmentField departments={departments} selected={department}/>}
+    {(selected === 'manager' || selected === 'employee') && <DepartmentField departments={departments} selected={department}/>}
   </>;
 }
 export function DepartmentField({departments,selected}:{departments:Department[];selected?:string|null}) {

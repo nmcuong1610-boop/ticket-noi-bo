@@ -47,7 +47,7 @@ returning id;
 ## Kiểm thử nghiệm thu
 
 - Chạy `npm run typecheck` và `npm run build`.
-- Tạo hai phòng ban và mời đủ bốn vai trò, gồm hai nhân viên xử lý cùng phòng và một nhân viên xử lý khác phòng. Kiểm tra đường dẫn chi tiết và truy vấn bằng phiên sai quyền. Trong **Tài khoản**, cấm một nhân viên thử nghiệm với lý do, xác nhận phiên đang mở mất quyền truy cập, rồi gỡ cấm và kiểm tra lịch sử.
+- Tạo hai phòng ban và mời đủ ba vai trò. Gán mỗi nhân viên một phòng ban, dùng cùng tài khoản để gửi ticket sang phòng kia và nhận ticket được gửi về phòng mình. Kiểm tra các nhóm **Tôi đã gửi**, **Hàng chờ phòng tôi** và **Tôi xử lý**. Trong **Tài khoản**, cấm một nhân viên thử nghiệm với lý do, xác nhận phiên đang mở mất quyền truy cập, rồi gỡ cấm và kiểm tra lịch sử.
 - Gửi một ticket và mở hàng chờ trong hai phiên độc lập. Bấm nhận đồng thời. Chỉ một phiên được nhận và tạo căn cứ KPI. Hoàn tất bằng người đã nhận rồi thử gửi lại. Lịch sử hoàn tất, kết quả chờ duyệt và thông báo chỉ xuất hiện một lần.
 - Giữ trang chi tiết mở trong phiên người tạo khi người xử lý hoàn tất. Xác nhận kết quả xuất hiện, sau đó thử ngắt mạng rồi kết nối lại. Đăng xuất và đăng nhập lại để xác nhận thông báo chưa đọc vẫn còn.
 - Kiểm tra báo cáo theo tháng của hạn đã khóa. Tỷ lệ hoàn thành bằng số đã duyệt tại mốc chốt chia số đến hạn có căn cứ. Tỷ lệ đúng hạn bằng số nộp đúng hạn đã duyệt chia số đã duyệt. Mẫu số 0 hiển thị N/A. Xác nhận duyệt tại hoặc sau 00:00 ngày đầu tháng sau theo giờ Việt Nam vẫn cập nhật ticket và giữ nguyên báo cáo kỳ cũ.
@@ -56,6 +56,8 @@ returning id;
 - Dùng màn hình nhỏ để kiểm tra đăng nhập, gửi ticket, nhận ticket, nhập kết quả và duyệt điểm.
 
 Lệnh cấm có hiệu lực đến khi quản trị viên gỡ cấm. Ticket dở dang vẫn thuộc người đã nhận và có thể tiếp tục xử lý sau khi gỡ cấm. Đổi vai trò hoặc phòng ban của người đang giữ ticket chỉ thực hiện được sau khi ticket hoàn tất.
+
+Tài khoản nhân viên cũ chưa có phòng ban vẫn gửi yêu cầu và theo dõi ticket đã gửi. Quản trị viên gán phòng ban trong **Tài khoản** để mở hàng chờ nhận việc. Với yêu cầu gửi đến chính phòng mình, nhân viên khác trong phòng có thể nhận ticket.
 
 ## Design system
 

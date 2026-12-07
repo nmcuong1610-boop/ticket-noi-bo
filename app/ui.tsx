@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {Activity, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Clock3, Inbox, Layers3, LayoutGrid, ListChecks, LogOut, Plus, Settings2, Users} from 'lucide-react';
-import {formatDate,roles,statuses,submissionTiming,type AccountBanEvent,type Department,type Event,type KpiRow,type Notice,type PendingReview,type Profile,type Status,type Ticket,type TicketComment,type TicketReview} from '../lib/model';
+import {formatDate,roles,statuses,submissionTiming,type AccountBanEvent,type Department,type Event,type KpiRow,type Notice,type PendingReview,type Profile,type Status,type Ticket,type TicketComment,type TicketReview,type TicketScope} from '../lib/model';
 import {ActionForm,CommentForm,DepartmentField,RoleFields,SignIn} from './forms';
 import {logout} from './actions';
 
@@ -23,7 +23,7 @@ const names:Record<string,string> = {tickets:'Tổng quan',new:'Tạo ticket',de
 const ticketCode = (id:number) => '#TK-' + String(id).padStart(4,'0');
 export function Shell({profile,department,view,unread,children}:{profile:Profile;department?:string;view:string;unread:number;children:React.ReactNode}) {
   const admin = profile.role==='admin';
-  const canRequest = admin || profile.role==='requester';
+  const canRequest = admin || profile.role==='employee';
   const links = [
     {view:'tickets',Icon:LayoutGrid},
     ...(admin || profile.role==='manager' ? [{view:'kpi',Icon:Activity}] : []),
@@ -58,20 +58,31 @@ export function Heading({title,description,children}:{title:string;description?:
 export function Badge({status}:{status:Status}) {return <span className={'badge '+status}><i/>{statuses[status]}</span>}
 function Empty({label}:{label:string}) {return <div className="empty"><Inbox size={25}/><p>{label}</p></div>}
 function Back() {return <Link className="back" href="/?view=tickets"><ChevronLeft size={17}/> Danh sách ticket</Link>}
-export function TicketList({profile,departments,tickets,totals,status,page}:{profile:Profile;departments:Department[];tickets:Ticket[];totals:Record<Status,number>;status:string;page:number}) {
+export function TicketList({profile,departments,tickets,totals,status,page,scope='all'}:{profile:Profile;departments:Department[];tickets:Ticket[];totals:Record<Status,number>;status:string;page:number;scope?:TicketScope}) {
   const count = totals.waiting+totals.working+totals.done;
   const found = status==='all'?count:totals[status as Status];
   const cards = [{label:'Tổng số ticket',value:count,Icon:ClipboardList,key:'all'}, {label:'Chờ nhận',value:totals.waiting,Icon:Inbox,key:'waiting'}, {label:'Đang xử lý',value:totals.working,Icon:Clock3,key:'working'}, {label:'Hoàn tất',value:totals.done,Icon:CircleCheck,key:'done'}];
-  const title = profile.role==='admin'?'Tất cả ticket':profile.role==='requester'?'Ticket của tôi':profile.role==='handler'?'Hàng chờ xử lý':'Ticket phòng ban';
-  const subtitle = profile.role==='admin'?'Theo dõi và xử lý công việc của tất cả phòng ban.':profile.role==='requester'?'Theo dõi yêu cầu đã gửi và kết quả xử lý.':profile.role==='handler'?'Nhận yêu cầu từ phòng ban và cập nhật kết quả.':'Theo dõi tiến độ xử lý công việc của phòng ban.';
+  const employee = profile.role==='employee';
+  const title = profile.role==='admin'?'Tất cả ticket':employee?'Ticket của tôi':'Ticket phòng ban';
+  const subtitle = profile.role==='admin'?'Theo dõi và xử lý công việc của tất cả phòng ban.':employee?'Gửi yêu cầu và theo dõi công việc của phòng bạn.':'Theo dõi tiến độ xử lý công việc của phòng ban.';
+  const scopes: {key:TicketScope;label:string}[] = [{key:'all',label:'Tất cả'}, {key:'sent',label:'Tôi đã gửi'}];
+  if (profile.department_id) scopes.push({key:'queue',label:'Hàng chờ phòng tôi'},{key:'assigned',label:'Tôi xử lý'});
+  const listLink = (nextScope:TicketScope,nextStatus:string,nextPage=1) => '/?'+new URLSearchParams({
+    view:'tickets',scope:nextScope,status:nextStatus,page:String(nextPage),
+  });
   return <>
-    <Heading title={title} description={subtitle}>{(profile.role==='requester' || profile.role==='admin') && <Link className="button primary" href="/?view=new"><Plus size={18}/> Tạo ticket</Link>}</Heading>
-    <div className="metrics">{cards.map(({label,value,Icon,key})=><Link key={key} href={'/?status='+key} className={'metric '+key}>
+    <Heading title={title} description={subtitle}>{(employee || profile.role==='admin') && <Link className="button primary" href="/?view=new"><Plus size={18}/> Tạo ticket</Link>}</Heading>
+    {employee && <>
+      {!profile.department_id && <p className="feedback ticket-scope">Liên hệ quản trị viên để được gán phòng ban và nhận ticket.</p>}
+      <nav className="card tabs ticket-scope" aria-label="Phạm vi ticket">{scopes.map(({key,label})=><Link key={key}
+        href={listLink(key,'all')} className={scope===key?'selected':''} aria-current={scope===key?'page':undefined}>{label}</Link>)}</nav>
+    </>}
+    <div className="metrics">{cards.map(({label,value,Icon,key})=><Link key={key} href={listLink(scope,key)} className={'metric '+key}>
       <span className="metric-icon"><Icon size={19}/></span><small>{label}</small><strong>{value}</strong>
     </Link>)}</div>
     <section className="card">
       <div className="card-head"><h2>Danh sách ticket</h2><span className="muted">{found} ticket</span></div>
-      <nav className="tabs" aria-label="Lọc trạng thái">{cards.map(({key,label})=><Link aria-current={status===key?'page':undefined} className={status===key?'selected':''} key={key} href={'/?status='+key}>{key==='all'?'Tất cả':label}</Link>)}</nav>
+      <nav className="tabs" aria-label="Lọc trạng thái">{cards.map(({key,label})=><Link aria-current={status===key?'page':undefined} className={status===key?'selected':''} key={key} href={listLink(scope,key)}>{key==='all'?'Tất cả':label}</Link>)}</nav>
       {tickets.length===0 ? <Empty label="Chưa có ticket ở trạng thái này."/> : <div className="table-scroll"><table>
         <thead><tr><th>Ticket</th><th>Phòng ban</th><th>Trạng thái</th><th>Hạn xử lý</th><th><span className="sr-only">Mở chi tiết</span></th></tr></thead>
         <tbody>{tickets.map(t=><tr key={t.id}>
@@ -82,9 +93,9 @@ export function TicketList({profile,departments,tickets,totals,status,page}:{pro
         </tr>)}</tbody>
       </table></div>}
       {found>20 && <div className="pagination">
-        {page>1 && <Link className="button secondary" href={'/?status='+status+'&page='+(page-1)}>Trang trước</Link>}
+        {page>1 && <Link className="button secondary" href={listLink(scope,status,page-1)}>Trang trước</Link>}
         <small>Trang {page} / {Math.ceil(found/20)}</small>
-        {page<Math.ceil(found/20) && <Link className="button secondary" href={'/?status='+status+'&page='+(page+1)}>Trang sau</Link>}
+        {page<Math.ceil(found/20) && <Link className="button secondary" href={listLink(scope,status,page+1)}>Trang sau</Link>}
       </div>}
     </section>
   </>;
@@ -102,8 +113,8 @@ export function NewTicket({departments}:{departments:Department[]}) {
 export function Detail({ticket,department,events,profile,comments=[],review}:{ticket:Ticket|null;department?:string;events:Event[];profile:Profile;comments?:TicketComment[];review?:TicketReview|null}) {
   if (!ticket) return <><Back/><Heading title="Không tìm thấy ticket" description="Ticket này không còn trong danh sách bạn có thể truy cập."/></>;
   const admin = profile.role==='admin';
-  const canClaim = admin || profile.role==='handler';
-  const canComplete = admin || (profile.role==='handler' && ticket.assignee_id===profile.id);
+  const canClaim = admin || (profile.role==='employee' && ticket.department_id===profile.department_id && ticket.creator_id!==profile.id);
+  const canComplete = admin || (profile.role==='employee' && ticket.assignee_id===profile.id);
   return <><Back/><Heading title={ticket.title} description={ticketCode(ticket.id)}><Badge status={ticket.status}/></Heading>
     <div className="detail-grid">
       <section className="card padded detail"><h2>Yêu cầu công việc</h2>
@@ -163,6 +174,7 @@ export function Accounts({items,departments,profile,banEvents=[]}:{items:Profile
     <section className="card"><div className="card-head"><h2>Danh sách tài khoản</h2></div>{items.map(p=><details className="account" key={p.id}>
       <summary><span><strong>{p.name}</strong><small>{p.email}</small></span><span className={'badge '+(p.active?'done':'banned')}>{p.active?'Hoạt động':'Đã cấm'}</span></summary>
       <p className="muted">{roles[p.role]}{p.department_id?' · '+(departments.find(d=>d.id===p.department_id)?.name ?? ''):''}</p>
+      {p.role==='employee' && !p.department_id && <p className="muted">Chưa được gán phòng ban</p>}
       {p.id!==profile.id && <>
         <ActionForm operation="account" id={p.id} label="Lưu cấu hình">
           <RoleFields key={p.role+':'+p.department_id} departments={departments} role={p.role} department={p.department_id}/>

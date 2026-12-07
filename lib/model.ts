@@ -1,7 +1,8 @@
-export const roles = {admin:'Quản trị viên',manager:'Quản lý nhóm',requester:'Nhân viên tạo ticket',handler:'Nhân viên xử lý'};
+export const roles = {admin:'Quản trị viên',manager:'Quản lý nhóm',employee:'Nhân viên'};
 export type Role = keyof typeof roles;
 export const statuses = {waiting:'Chờ nhận',working:'Đang xử lý',done:'Hoàn tất'};
 export type Status = keyof typeof statuses;
+export type TicketScope = 'all'|'sent'|'queue'|'assigned';
 export type Profile = {id:string; email:string; name:string; role:Role; department_id:string|null; active:boolean};
 export type AccountBanEvent = {id:number; account_id:string; actor_id:string; banned:boolean; reason:string|null; created_at:string};
 export type Department = {id:string; name:string};

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {Activity, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Clock3, Inbox, Layers3, LayoutGrid, ListChecks, LogOut, Plus, Settings2, Users} from 'lucide-react';
-import {formatDate,monthOf,roles,statuses,type AccountBanEvent,type Department,type Event,type Notice,type Profile,type Score,type Status,type Ticket,type TicketComment} from '../lib/model';
+import {formatDate,roles,statuses,submissionTiming,type AccountBanEvent,type Department,type Event,type KpiRow,type Notice,type PendingReview,type Profile,type Status,type Ticket,type TicketComment,type TicketReview} from '../lib/model';
 import {ActionForm,CommentForm,DepartmentField,RoleFields,SignIn} from './forms';
 import {logout} from './actions';
 
@@ -99,7 +99,7 @@ export function NewTicket({departments}:{departments:Department[]}) {
       </ActionForm>}</section>
   </>;
 }
-export function Detail({ticket,department,events,profile,comments=[]}:{ticket:Ticket|null;department?:string;events:Event[];profile:Profile;comments?:TicketComment[]}) {
+export function Detail({ticket,department,events,profile,comments=[],review}:{ticket:Ticket|null;department?:string;events:Event[];profile:Profile;comments?:TicketComment[];review?:TicketReview|null}) {
   if (!ticket) return <><Back/><Heading title="Không tìm thấy ticket" description="Ticket này không còn trong danh sách bạn có thể truy cập."/></>;
   const admin = profile.role==='admin';
   const canClaim = admin || profile.role==='handler';
@@ -107,7 +107,13 @@ export function Detail({ticket,department,events,profile,comments=[]}:{ticket:Ti
   return <><Back/><Heading title={ticket.title} description={ticketCode(ticket.id)}><Badge status={ticket.status}/></Heading>
     <div className="detail-grid">
       <section className="card padded detail"><h2>Yêu cầu công việc</h2>
-        <div className="detail-meta"><div><small>Phòng xử lý</small><strong>{department}</strong></div><div><small>Hạn xử lý</small><strong>{formatDate(ticket.due_at)}</strong></div></div>
+        <div className="detail-meta">
+          <div><small>Phòng xử lý</small><strong>{department}</strong></div>
+          <div><small>{review?.locked_due_at?'Hạn đã khóa':'Hạn xử lý'}</small><strong>{formatDate(review?.locked_due_at ?? ticket.due_at)}</strong></div>
+          {review?.submitted_at && <div><small>Giờ nộp kết quả</small><strong>{formatDate(review.submitted_at)}</strong></div>}
+          {review?.submitted_at && <div><small>Tiến độ nộp</small><strong>{submissionTiming(review.late_minutes,review.locked_due_at)}</strong></div>}
+          {review?.submitted_at && <div><small>Duyệt kết quả</small><strong>{review.approved_at?'Đã duyệt · '+formatDate(review.approved_at):'Chờ duyệt'}</strong></div>}
+        </div>
         <p className="prewrap">{ticket.description}</p>
         {ticket.result && <div className="result"><h2><CircleCheck size={19}/> Kết quả xử lý</h2><p className="prewrap">{ticket.result}</p></div>}
         {canClaim && ticket.status==='waiting' && <ActionForm operation="claim" id={ticket.id} label="Nhận ticket"/>}
@@ -181,28 +187,28 @@ export function Accounts({items,departments,profile,banEvents=[]}:{items:Profile
     </ActionForm></section>
   </div></>;
 }
-export function Kpi({scores,pending,people,month}:{scores:Score[];pending:Score[];people:Profile[];month:string}) {
-  const employeeName = (id:string) => people.find(p=>p.id===id)?.name ?? 'Nhân viên';
-  const rows = new Map<string,{count:number;onTime:number;total:number}>();
-  for (const score of scores) {
-    const row = rows.get(score.handler_id) ?? {count:0,onTime:0,total:0};
-    row.count++;
-    row.onTime += Number(score.points===10);
-    row.total += score.points;
-    rows.set(score.handler_id,row);
-  }
+export function Kpi({rows,pending,month,currentMonth}:{rows:KpiRow[];pending:PendingReview[];month:string;currentMonth:string}) {
   const format = new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
-  return <><Heading title="Báo cáo KPI" description="Theo dõi kết quả xử lý và duyệt điểm cho nhân viên."/>
-    <section className="card report"><div className="card-head"><h2>Kết quả đã duyệt</h2>
+  const rate = (numerator:number,denominator:number) => denominator ? format.format(numerator/denominator*100)+'%' : 'N/A';
+  return <><Heading title="Báo cáo KPI" description="Tính theo tháng của hạn đã khóa, theo giờ Việt Nam."/>
+    <section className="card report"><div className="card-head"><div className="report-title"><h2>Kết quả theo kỳ</h2>
+      <span className={'badge '+(month===currentMonth?'waiting':'done')}>{month===currentMonth?'Tạm tính':'Đã chốt'}</span></div>
       <form className="month-form" action="/"><input name="view" value="kpi" type="hidden"/><label className="sr-only" htmlFor="report-month">Tháng báo cáo</label>
-        <input id="report-month" type="month" name="month" defaultValue={month} key={month} max={monthOf(new Date().toISOString())} required/><button className="button secondary">Xem báo cáo</button></form></div>
-      {rows.size===0?<Empty label="Chưa có điểm được duyệt trong tháng này."/>:<div className="table-scroll"><table><thead><tr><th>Nhân viên</th><th>Ticket đã duyệt</th><th>Đúng hạn</th><th>Điểm trung bình</th></tr></thead>
-      <tbody>{Array.from(rows,([id,row])=><tr key={id}><td>{employeeName(id)}</td><td>{row.count}</td><td>{format.format(row.onTime/row.count*100)}%</td><td>{format.format(row.total/row.count)} / 10</td></tr>)}</tbody></table></div>}
+        <input id="report-month" type="month" name="month" defaultValue={month} key={month} max={currentMonth} required/><button className="button secondary">Xem báo cáo</button></form></div>
+      <div className="table-scroll"><table><thead><tr>
+        <th>Nhân viên</th><th>Đến hạn có căn cứ (D)</th><th>Đã duyệt tại mốc chốt (A)</th><th>Đúng hạn đã duyệt (O)</th>
+        <th>Tỷ lệ hoàn thành</th><th>Tỷ lệ đúng hạn trong số đã duyệt</th>
+      </tr></thead><tbody>{rows.length ? rows.map(row=><tr key={row.handler_id}>
+        <td>{row.handler_name}</td><td>{row.due_count}</td><td>{row.approved_count}</td><td>{row.on_time_count}</td>
+        <td>{rate(row.approved_count,row.due_count)}</td><td>{rate(row.on_time_count,row.approved_count)}</td>
+      </tr>) : <tr><td>Chưa có căn cứ trong kỳ</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A</td></tr>}</tbody></table></div>
     </section>
-    <section className="card"><div className="card-head"><h2>Chờ duyệt điểm</h2><span className="muted">{pending.length} ticket</span></div>
-      {pending.length===0?<Empty label="Không có điểm KPI chờ duyệt."/>:pending.map(s=><div className="activity-row" key={s.ticket_id}>
-        <span className="metric-icon"><ListChecks size={19}/></span><div className="activity-body"><Link href={'/?ticket='+s.ticket_id}>{ticketCode(s.ticket_id)} · {employeeName(s.handler_id)}</Link><small>{formatDate(s.completed_at)} · {s.points===10?'Đúng hạn':'Trễ hạn'}</small></div>
-        <span className="badge done">{s.points} / 10</span><ActionForm operation="approve" id={s.ticket_id} label="Duyệt" variant="secondary" inline/>
+    <section className="card"><div className="card-head"><h2>Chờ duyệt kết quả</h2><span className="muted">{pending.length} ticket</span></div>
+      {pending.length===0?<Empty label="Không có kết quả chờ duyệt."/>:pending.map(s=><div className="activity-row" key={s.ticket_id}>
+        <span className="metric-icon"><ListChecks size={19}/></span><div className="activity-body"><Link href={'/?ticket='+s.ticket_id}>{ticketCode(s.ticket_id)} · {s.handler_name}</Link>
+          <small>Giờ nộp {formatDate(s.submitted_at)}{s.locked_due_at?' · Hạn đã khóa '+formatDate(s.locked_due_at):''}</small></div>
+        <span className={'badge '+(s.late_minutes!==null?'waiting':s.locked_due_at?'done':'working')}>{submissionTiming(s.late_minutes,s.locked_due_at)}</span>
+        <ActionForm operation="approve" id={s.ticket_id} label="Duyệt" variant="secondary" inline/>
       </div>)}
     </section>
   </>;

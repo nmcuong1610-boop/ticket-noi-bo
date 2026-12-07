@@ -1,5 +1,5 @@
 import {supabase} from '../lib/supabase';
-import {monthOf,roles,type AccountBanEvent,type Department,type Event,type Notice,type Profile,type Role,type Score,type Status,type Ticket,type TicketComment} from '../lib/model';
+import {monthOf,roles,type AccountBanEvent,type Department,type Event,type KpiRow,type Notice,type PendingReview,type Profile,type Role,type Status,type Ticket,type TicketComment,type TicketReview} from '../lib/model';
 import {cookies} from 'next/headers';
 import {LocalPreview} from './local-preview';
 import {Accounts,AuthScreen,Departments,Detail,Heading,Kpi,NewTicket,Notifications,Shell,TicketList} from './ui';
@@ -11,11 +11,12 @@ function unwrap<T>({data,error}:QueryResult<T>) {
   if (error) throw new Error(error.message);
   return data;
 }
-async function readAll<T>(query:(start:number,end:number)=>PromiseLike<QueryResult<T[]>>) {
+async function readAll<T>(query:(start:number,end:number)=>PromiseLike<QueryResult<unknown>>) {
   const items:T[] = [];
   for (let offset=0;;offset+=500) {
     const batch = unwrap(await query(offset,offset+499)) ?? [];
-    items.push(...batch);
+    if (!Array.isArray(batch)) throw new Error('Expected a list of dashboard records.');
+    items.push(...batch as T[]);
     if (batch.length<500) return items;
   }
 }
@@ -71,24 +72,24 @@ export default async function Page({searchParams}:{searchParams:Promise<Search>}
       content=<Notifications items={items}/>;
     } else if (view==='new') content=<NewTicket departments={departments}/>;
     else if (view==='detail') {
-      const [ticket, events, comments] = await Promise.all([
+      const [ticket, events, comments, review] = await Promise.all([
         db.from('tickets').select('*').eq('id',ticketId).maybeSingle<Ticket>().then(unwrap),
         db.from('ticket_events').select('id,status,created_at').eq('ticket_id',ticketId).order('id').returns<Event[]>().then(unwrap),
         readAll<TicketComment>((a,b)=>db.from('ticket_comments').select('id,author_name,body,image_path,created_at').eq('ticket_id',ticketId)
           .order('created_at').order('id').range(a,b).returns<TicketComment[]>()),
+        db.rpc('ticket_review_status',{p_ticket:ticketId}).maybeSingle<TicketReview>().then(unwrap),
       ]);
-      content=<Detail key={ticketId} ticket={ticket} events={events ?? []} comments={comments} department={departments.find(d=>d.id===ticket?.department_id)?.name} profile={profile}/>;
+      content=<Detail key={ticketId} ticket={ticket} events={events ?? []} comments={comments} review={review} department={departments.find(d=>d.id===ticket?.department_id)?.name} profile={profile}/>;
     } else if (view==='kpi') {
       const current = monthOf(new Date().toISOString());
       const month = typeof params.month==='string' && /^[2-9]\d{3}-(0[1-9]|1[0-2])$/.test(params.month) && params.month<=current ? params.month : current;
-      const [year,number] = month.split('-').map(Number);
-      const next = number===12 ? (year+1)+'-01' : year+'-'+String(number+1).padStart(2,'0');
-      const [scores,pending,people] = await Promise.all([
-        readAll<Score>((a,b)=>db.from('kpi_scores').select('*').not('approved_at','is',null).gte('completed_at',month+'-01T00:00:00+07:00').lt('completed_at',next+'-01T00:00:00+07:00').order('ticket_id').range(a,b).returns<Score[]>()),
-        readAll<Score>((a,b)=>db.from('kpi_scores').select('*').is('approved_at',null).order('ticket_id',{ascending:false}).range(a,b).returns<Score[]>()),
-        readAll<Profile>((a,b)=>db.from('profiles').select('*').order('id').range(a,b).returns<Profile[]>()),
+      const [rows,pending] = await Promise.all([
+        readAll<KpiRow>((a,b)=>db.rpc('ticket_kpi_report',{p_month:month+'-01'})
+          .order('handler_name').order('handler_id').range(a,b)),
+        readAll<PendingReview>((a,b)=>db.rpc('pending_ticket_reviews')
+          .order('ticket_id',{ascending:false}).range(a,b)),
       ]);
-      content=<Kpi scores={scores} pending={pending} people={people} month={month}/>;
+      content=<Kpi rows={rows} pending={pending} month={month} currentMonth={current}/>;
     } else {
       const states:Status[]=['waiting','working','done'];
       const status = states.find(s=>s===params.status) ?? 'all';

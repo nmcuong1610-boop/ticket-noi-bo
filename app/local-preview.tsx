@@ -13,12 +13,13 @@ const people:Record<Role,Profile> = {
 export function LocalPreview({params,role}:{params:Search;role:Role}) {
   const now = new Date().toISOString();
   const due = new Date(Date.now()+86400000).toISOString();
+  const lateDue = new Date(Date.parse(now)-95*60000).toISOString();
   const profile = people[role];
   const common = {department_id:'it',creator_id:'requester',due_at:due,created_at:now,description:'Kiểm tra yêu cầu, xử lý và cập nhật kết quả cho người gửi.'};
   const tickets:Ticket[] = [
     {...common,id:25,title:'Cấp quyền truy cập thư mục dự án',status:'waiting',assignee_id:null,completed_at:null,result:null},
     {...common,id:24,title:'Kiểm tra lỗi đăng nhập máy chấm công',status:'working',assignee_id:'handler',completed_at:null,result:null},
-    {...common,id:23,title:'Thiết lập máy tính cho nhân viên mới',status:'done',assignee_id:'handler',completed_at:now,result:'Đã cài đặt phần mềm và bàn giao máy tính cho nhân viên.'},
+    {...common,id:23,due_at:lateDue,title:'Thiết lập máy tính cho nhân viên mới',status:'done',assignee_id:'handler',completed_at:now,result:'Đã cài đặt phần mềm và bàn giao máy tính cho nhân viên.'},
     {...common,id:22,title:'Khôi phục quyền truy cập máy in',status:'done',assignee_id:'handler',completed_at:now,result:'Đã kiểm tra kết nối và in thử thành công.'},
   ];
   let view = 'tickets';
@@ -27,12 +28,13 @@ export function LocalPreview({params,role}:{params:Search;role:Role}) {
   const canRequest = admin || role==='requester';
   const ticket = tickets.find(t=>String(t.id)===params.ticket);
   const notices = [{id:1,ticket_id:23,read_at:null,created_at:now}];
-  const score = {ticket_id:23,handler_id:'handler',points:10,approved_at:null,completed_at:now};
+  const pending = {ticket_id:23,handler_name:people.handler.name,submitted_at:now,locked_due_at:lateDue,late_minutes:95};
 
   if (ticket) {
     view = 'detail';
     const trail = (['waiting','working','done'] as const).slice(0,['waiting','working','done'].indexOf(ticket.status)+1);
-    content = <Detail key={ticket.id} ticket={ticket} department={departments[0].name} events={trail.map((status,id)=>({id,status,created_at:now}))} profile={profile}/>;
+    const review = ticket.assignee_id ? {locked_due_at:ticket.due_at,submitted_at:ticket.completed_at,approved_at:ticket.id===22?now:null,late_minutes:ticket.id===23?95:null} : null;
+    content = <Detail key={ticket.id} ticket={ticket} department={departments[0].name} events={trail.map((status,id)=>({id,status,created_at:now}))} profile={profile} review={review}/>;
   } else if (canRequest && params.view==='new') {
     view='new';
     content=<NewTicket departments={departments}/>;
@@ -41,7 +43,8 @@ export function LocalPreview({params,role}:{params:Search;role:Role}) {
     content=<Notifications items={notices}/>;
   } else if ((admin || role==='manager') && params.view==='kpi') {
     view='kpi';
-    content=<Kpi scores={[{...score,ticket_id:22,approved_at:now}]} pending={[score]} people={Object.values(people)} month={monthOf(now)}/>;
+    content=<Kpi rows={[{handler_id:people.handler.id,handler_name:people.handler.name,due_count:3,approved_count:1,on_time_count:1}]}
+      pending={[pending]} month={monthOf(now)} currentMonth={monthOf(now)}/>;
   } else if (admin && params.view!=='tickets' && typeof params.status!=='string') {
     view = params.view==='departments'?'departments':'accounts';
     content = view==='departments' ? <Departments items={departments}/> : <Accounts items={Object.values(people)} departments={departments} profile={profile}/>;

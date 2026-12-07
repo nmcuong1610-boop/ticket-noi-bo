@@ -9,7 +9,17 @@ export type Ticket = {id:number; title:string; description:string; department_id
 export type Event = {id:number; status:Status; created_at:string};
 export type TicketComment = {id:string; author_name:string; body:string|null; image_path:string|null; created_at:string};
 export type Notice = {id:number; ticket_id:number; read_at:string|null; created_at:string};
-export type Score = {ticket_id:number; handler_id:string; points:number; approved_at:string|null; completed_at:string};
+export type KpiRow = {handler_id:string; handler_name:string; due_count:number; approved_count:number; on_time_count:number};
+export type PendingReview = {ticket_id:number; handler_name:string; submitted_at:string; locked_due_at:string|null; late_minutes:number|null};
+export type TicketReview = {locked_due_at:string|null; submitted_at:string|null; approved_at:string|null; late_minutes:number|null};
 export const dateTime = new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
 export const formatDate = (value:string) => dateTime.format(new Date(value));
 export const monthOf = (value:string) => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).format(new Date(value));
+export function submissionTiming(minutes:number|null,lockedDueAt:string|null) {
+  if (!lockedDueAt) return 'Thiếu căn cứ KPI';
+  if (minutes===null) return 'Đúng hạn';
+  if (minutes===0) return 'Trễ dưới 1 phút';
+  const days = Math.floor(minutes/1440);
+  const hours = Math.floor(minutes/60)%24;
+  return 'Trễ '+[days>0 && days+' ngày',hours>0 && hours+' giờ',minutes%60+' phút'].filter(Boolean).join(' ');
+}

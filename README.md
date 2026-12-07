@@ -48,10 +48,10 @@ returning id;
 
 - Chạy `npm run typecheck` và `npm run build`.
 - Tạo hai phòng ban và mời đủ bốn vai trò, gồm hai nhân viên xử lý cùng phòng và một nhân viên xử lý khác phòng. Kiểm tra đường dẫn chi tiết và truy vấn bằng phiên sai quyền. Trong **Tài khoản**, cấm một nhân viên thử nghiệm với lý do, xác nhận phiên đang mở mất quyền truy cập, rồi gỡ cấm và kiểm tra lịch sử.
-- Gửi một ticket và mở hàng chờ trong hai phiên độc lập. Bấm nhận đồng thời. Chỉ một phiên được nhận. Hoàn tất bằng người đã nhận rồi thử gửi lại. Lịch sử hoàn tất, điểm và thông báo chỉ xuất hiện một lần.
+- Gửi một ticket và mở hàng chờ trong hai phiên độc lập. Bấm nhận đồng thời. Chỉ một phiên được nhận và tạo căn cứ KPI. Hoàn tất bằng người đã nhận rồi thử gửi lại. Lịch sử hoàn tất, kết quả chờ duyệt và thông báo chỉ xuất hiện một lần.
 - Giữ trang chi tiết mở trong phiên người tạo khi người xử lý hoàn tất. Xác nhận kết quả xuất hiện, sau đó thử ngắt mạng rồi kết nối lại. Đăng xuất và đăng nhập lại để xác nhận thông báo chưa đọc vẫn còn.
-- Kiểm tra ticket đúng hạn được 10 điểm, ticket trễ được 5 điểm. Dùng thời điểm gần ranh giới tháng 00:00 giờ Việt Nam trong dữ liệu kiểm thử. Xác nhận điểm chờ duyệt chưa vào báo cáo, sau khi duyệt thuộc tháng hoàn tất.
-- Với quản trị viên, mở tất cả ticket, tạo ticket, nhận và hoàn tất ticket, rồi duyệt KPI của các phòng ban. Khi quản trị viên hoàn tất thay người đã nhận, điểm thuộc về người nhận ticket.
+- Kiểm tra báo cáo theo tháng của hạn đã khóa. Tỷ lệ hoàn thành bằng số đã duyệt tại mốc chốt chia số đến hạn có căn cứ. Tỷ lệ đúng hạn bằng số nộp đúng hạn đã duyệt chia số đã duyệt. Mẫu số 0 hiển thị N/A. Xác nhận duyệt tại hoặc sau 00:00 ngày đầu tháng sau theo giờ Việt Nam vẫn cập nhật ticket và giữ nguyên báo cáo kỳ cũ.
+- Kiểm tra hiển thị trễ dưới 1 phút và trễ nhiều ngày ở trang ticket và danh sách duyệt. Khi quản trị viên hoàn tất thay người đã nhận, kết quả KPI thuộc về người chịu trách nhiệm đã khóa.
 - Trong **Trao đổi**, gửi một bình luận và một ảnh JPG, PNG hoặc WebP tối đa 3 MB. Xác nhận người có quyền thấy nội dung trong ticket, ảnh tải được, còn phiên sai quyền và phiên chưa đăng nhập không mở được URL ảnh.
 - Dùng màn hình nhỏ để kiểm tra đăng nhập, gửi ticket, nhận ticket, nhập kết quả và duyệt điểm.
 

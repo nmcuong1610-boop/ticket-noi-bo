@@ -4,9 +4,9 @@ import {monthOf,roles,type Department,type Profile,type Role,type Ticket,type Ti
 type Search = Record<string,string|string[]|undefined>;
 const departments:Department[] = [{id:'it',name:'Công nghệ thông tin'},{id:'ops',name:'Hành chính'}];
 const people:Record<Role,Profile> = {
-  admin:{id:'admin',name:'Nguyễn Minh An',email:'an@example.test',role:'admin',department_id:null,active:true},
-  employee:{id:'employee',name:'Trần Hoàng Nam',email:'nam@example.test',role:'employee',department_id:'it',active:true},
-  manager:{id:'manager',name:'Lê Khánh Vy',email:'vy@example.test',role:'manager',department_id:'it',active:true},
+  admin:{id:'admin',name:'Nguyễn Minh An',email:'an@example.test',role:'admin',department_id:null,active:true,employee_code:null},
+  employee:{id:'employee',name:'Trần Hoàng Nam',email:'nam@example.test',role:'employee',department_id:'it',active:true,employee_code:'NV-00001'},
+  manager:{id:'manager',name:'Lê Khánh Vy',email:'vy@example.test',role:'manager',department_id:'it',active:true,employee_code:null},
 };
 
 export function LocalPreview({params,role}:{params:Search;role:Role}) {

@@ -46,6 +46,7 @@ export function Shell({profile,department,view,unread,children}:{profile:Profile
     <div className="workspace">
       <header className="topbar"><span><Layers3 size={16}/> Công việc <ChevronRight size={14}/> <strong>{names[view]}</strong></span>
         {department && <span className="department-label">{department}</span>}
+        {profile.employee_code && <span className="employee-code"><span className="sr-only">Mã nhân viên </span>{profile.employee_code}</span>}
         {canRequest && <Link className="icon-button bell" href="/?view=notifications" aria-label={unread?'Thông báo, '+unread+' chưa đọc':'Thông báo'}><Bell size={19}/>{unread>0 && <i/>}</Link>}
       </header>
       <main className="main-content">{children}</main>
@@ -172,7 +173,9 @@ export function Accounts({items,departments,profile,banEvents=[]}:{items:Profile
   }
   return <><Heading title="Tài khoản" description="Mời nhân viên và cấu hình quyền sử dụng hệ thống."/><div className="detail-grid">
     <section className="card"><div className="card-head"><h2>Danh sách tài khoản</h2></div>{items.map(p=><details className="account" key={p.id}>
-      <summary><span><strong>{p.name}</strong><small>{p.email}</small></span><span className={'badge '+(p.active?'done':'banned')}>{p.active?'Hoạt động':'Đã cấm'}</span></summary>
+      <summary><span><strong>{p.name}</strong><small>{p.email}</small>
+        {p.employee_code && <small>Mã nhân viên {p.employee_code}</small>}
+      </span><span className={'badge '+(p.active?'done':'banned')}>{p.active?'Hoạt động':'Đã cấm'}</span></summary>
       <p className="muted">{roles[p.role]}{p.department_id?' · '+(departments.find(d=>d.id===p.department_id)?.name ?? ''):''}</p>
       {p.role==='employee' && !p.department_id && <p className="muted">Chưa được gán phòng ban</p>}
       {p.id!==profile.id && <>

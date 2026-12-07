@@ -59,6 +59,8 @@ Lệnh cấm có hiệu lực đến khi quản trị viên gỡ cấm. Ticket d
 
 Tài khoản nhân viên cũ chưa có phòng ban vẫn gửi yêu cầu và theo dõi ticket đã gửi. Quản trị viên gán phòng ban trong **Tài khoản** để mở hàng chờ nhận việc. Với yêu cầu gửi đến chính phòng mình, nhân viên khác trong phòng có thể nhận ticket.
 
+Mỗi nhân viên được cấp tự động một mã riêng theo dạng `NV-00001`. Mã xuất hiện trong **Tài khoản** và trên thanh đầu trang khi nhân viên đăng nhập. Mã gắn với tài khoản khi đổi phòng ban hoặc vai trò.
+
 ## Design system
 
 Mở `/design-system` trong ứng dụng để xem bảng màu, kiểu chữ, khoảng cách, nút, trường nhập liệu, trạng thái và mẫu danh sách ticket. Các biến dùng chung nằm trong `app/tokens.css`. Tái sử dụng các lớp thành phần trong `app/style.css` và thành phần `Badge` trong `app/ui.tsx` khi xây dựng màn hình mới.

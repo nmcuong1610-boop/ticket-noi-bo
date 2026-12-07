@@ -37,6 +37,7 @@ small{font-size:.875rem}
 .topbar>span:first-child{display:flex;align-items:center;gap:.55rem}
 .topbar strong{color:var(--ink)}
 .department-label{margin-left:auto;color:var(--ink);max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.employee-code{flex:none;white-space:nowrap;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
 .bell{margin-left:auto;position:relative}
 .bell i{position:absolute;right:.42rem;top:.35rem;width:.44rem;height:.44rem;background:#bf3333;border-radius:50%}
 .main-content{padding:clamp(1rem,3.5vw,3rem);max-width:1440px;margin:auto}

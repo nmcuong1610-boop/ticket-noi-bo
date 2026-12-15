@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import {startTransition, useActionState, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {useFormStatus} from 'react-dom';
-import {login,mutate,setPassword,type ActionResult} from './actions';
+import {confirmPasswordReset,login,mutate,requestPasswordReset,setPassword,type ActionResult} from './actions';
 import {postComment} from './ticket-comments';
 import {roles,type Department,type Role} from '../lib/model';
 import {TICKET_IMAGE_BYTES,TICKET_IMAGE_TYPES} from '../lib/ticket-images';
@@ -70,7 +71,16 @@ export function SignIn({expired}:{expired:boolean}) {
     {expired && <p className="feedback error" role="alert">Liên kết mời không hợp lệ hoặc đã hết hạn.</p>}
     <label>Email công việc<input name="email" type="email" autoComplete="username" required placeholder="ban@congty.vn"/></label>
     <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required placeholder="Nhập mật khẩu"/></label>
+    <Link className="recovery-link" href="/quen-mat-khau">Quên mật khẩu?</Link>
     <Submit>Đăng nhập</Submit><Feedback state={state}/>
+  </form>;
+}
+export function RecoveryForm({token}:{token?:string}) {
+  const [state,action] = useActionState(token ? confirmPasswordReset : requestPasswordReset,{});
+  return <form className="stack" action={action}>
+    {token ? <input type="hidden" name="token_hash" value={token}/> :
+      <label>Email công việc<input name="email" type="email" autoComplete="email" maxLength={254} required/></label>}
+    <Submit>{token?'Tiếp tục':'Gửi liên kết'}</Submit><Feedback state={state}/>
   </form>;
 }
 export function PasswordForm() {

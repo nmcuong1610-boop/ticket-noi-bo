@@ -36,6 +36,33 @@ export async function logout() {
   redirect('/');
 }
 
+export async function requestPasswordReset(_:ActionResult,form:FormData):Promise<ActionResult> {
+  const email = field(form,'email').toLowerCase();
+  if (email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return {error:'Hãy nhập email hợp lệ.'};
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    return {error:'Chưa thể gửi liên kết. Vui lòng thử lại sau.'};
+  }
+  const client = await supabase();
+  const {error} = await client.auth.resetPasswordForEmail(email);
+  if (error) console.error('Password reset request:',error.code ?? error.status);
+  return {success:'Nếu email thuộc tài khoản của bạn, hệ thống sẽ gửi liên kết đặt lại mật khẩu. Hãy kiểm tra hộp thư và mục Spam.'};
+}
+
+export async function confirmPasswordReset(_:ActionResult,form:FormData):Promise<ActionResult> {
+  const token_hash = field(form,'token_hash');
+  const expired = {error:'Liên kết không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.'};
+  if (!/^[a-zA-Z0-9_-]{16,160}$/.test(token_hash) || !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) return expired;
+  const client = await supabase();
+  const {data,error} = await client.auth.verifyOtp({token_hash,type:'recovery'});
+  if (error || !data.user) return expired;
+  const {data:profile} = await client.from('profiles').select('active').eq('id',data.user.id).maybeSingle();
+  if (!profile?.active) {
+    await client.auth.signOut({scope:'local'});
+    return {error:'Tài khoản chưa được cấp quyền hoặc đã bị cấm truy cập.'};
+  }
+  redirect('/thiet-lap-mat-khau');
+}
+
 export async function setPassword(_:ActionResult,form:FormData):Promise<ActionResult> {
   const password = String(form.get('password') ?? '');
   if (password.length < 10 || password !== form.get('confirm')) return {error:'Mật khẩu cần ít nhất 10 ký tự và hai lần nhập phải trùng nhau.'};

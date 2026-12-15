@@ -11,3 +11,7 @@ enabled = true
 [auth.email.template.invite]
 subject = "Lời mời tham gia Điều phối"
 content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Đặt lại mật khẩu Điều phối"
+content_path = "./supabase/templates/recovery.html"

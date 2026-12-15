@@ -22,7 +22,7 @@ Trên PowerShell, dùng `Copy-Item .env.example .env.local` để sao chép cấ
 
 1. Chạy `supabase start` và `supabase migration up --local` cho cơ sở dữ liệu cục bộ. Với dự án từ xa, dùng `supabase link --project-ref <project-ref>` rồi `supabase db push` để áp dụng migration. Mỗi môi trường sử dụng dự án riêng.
 2. Trong **Authentication → Sign In / Providers**, tắt đăng ký công khai và giữ phương thức email/mật khẩu. Trong **URL Configuration**, đặt **Site URL** thành URL chính xác của ứng dụng trong môi trường đó. Với Supabase cục bộ, cấu hình này có sẵn trong `supabase/config.toml`.
-3. Trong **Authentication → Email Templates**, đặt mẫu **Invite user** bằng nội dung trong `supabase/templates/invite.html`. Với môi trường từ xa, cấu hình SMTP để gửi lời mời đến địa chỉ nhân viên. [Mẫu email Supabase](https://supabase.com/docs/guides/auth/auth-email-templates) · [Cấu hình SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+3. Trong **Authentication → Email Templates**, cấu hình **Invite user** từ `supabase/templates/invite.html` và **Reset password** từ `supabase/templates/recovery.html`. Với môi trường từ xa, cấu hình SMTP để gửi thư đến địa chỉ nhân viên. [Mẫu email Supabase](https://supabase.com/docs/guides/auth/auth-email-templates) · [Cấu hình SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 4. Trong **Authentication → Users**, tạo tài khoản đầu tiên bằng email và mật khẩu mạnh, bật xác nhận email tự động cho tài khoản này. Chạy SQL sau trong SQL Editor sau khi thay email và tên bằng dữ liệu thực.
 
 ```sql

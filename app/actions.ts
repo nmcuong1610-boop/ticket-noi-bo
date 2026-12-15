@@ -84,7 +84,7 @@ export async function mutate(_:ActionResult,form:FormData):Promise<ActionResult>
   const operation = field(form,'operation');
   const rawId = field(form,'id');
   const id = Number(rawId);
-  if (['claim','complete','approve','read'].includes(operation) && (!Number.isSafeInteger(id) || id <= 0)) return {error:'Mã ticket hoặc thông báo không hợp lệ.'};
+  if (['claim','complete','approve','reject','read'].includes(operation) && (!Number.isSafeInteger(id) || id <= 0)) return {error:'Mã ticket hoặc thông báo không hợp lệ.'};
 
   let response;
   switch (operation) {
@@ -100,6 +100,12 @@ export async function mutate(_:ActionResult,form:FormData):Promise<ActionResult>
     case 'claim': response = await client.rpc('claim_ticket',{p_id:id}); break;
     case 'complete': response = await client.rpc('complete_ticket',{p_id:id,p_result:field(form,'result')}); break;
     case 'approve': response = await client.rpc('approve_score',{p_id:id}); break;
+    case 'reject': {
+      const reason = field(form,'reason');
+      if (!reason || reason.length>500) return {error:'Nhập lý do từ chối từ 1 đến 500 ký tự.'};
+      response = await client.rpc('reject_score',{p_id:id,p_reason:reason});
+      break;
+    }
     case 'read': response = await client.rpc('read_notification',{p_id:id}); break;
     case 'department': response = await client.rpc('create_department',{p_name:field(form,'name')}); break;
     case 'ban':

@@ -33,7 +33,7 @@ export function LocalPreview({params,role}:{params:Search;role:Role}) {
   if (ticket) {
     view = 'detail';
     const trail = (['waiting','working','done'] as const).slice(0,['waiting','working','done'].indexOf(ticket.status)+1);
-    const review = ticket.assignee_id ? {locked_due_at:ticket.due_at,submitted_at:ticket.completed_at,approved_at:ticket.id===22?now:null,late_minutes:ticket.id===23?95:null} : null;
+    const review = ticket.assignee_id ? {locked_due_at:ticket.due_at,submitted_at:ticket.completed_at,approved_at:ticket.id===22?now:null,late_minutes:ticket.id===23?95:null,rejected_at:null,rejection_reason:null} : null;
     content = <Detail key={ticket.id} ticket={ticket} department={departments.find(d=>d.id===ticket.department_id)?.name} events={trail.map((status,id)=>({id,status,created_at:now}))} profile={profile} review={review}/>;
   } else if (canRequest && params.view==='new') {
     view='new';

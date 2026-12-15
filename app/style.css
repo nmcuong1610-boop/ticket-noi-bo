@@ -133,6 +133,12 @@ textarea{resize:vertical}
 .button.danger:hover{background:#87251e}
 .report{margin-bottom:1rem}
 .report-title{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.kpi-review-actions,.kpi-rejection .stack{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.5rem}
+.kpi-review-actions{flex:1 1 20rem}
+.kpi-rejection{flex:1 1 15rem;min-width:0}
+.kpi-rejection label{flex:1 1 9rem}
+.kpi-rejection .feedback{flex-basis:100%}
+.review-reason{margin-bottom:1rem}
 .ticket-scope{margin-bottom:1rem}
 .badge.priority-low{background:var(--bg);color:var(--muted)}
 .badge.priority-medium{background:var(--waiting-bg);color:var(--waiting-ink)}

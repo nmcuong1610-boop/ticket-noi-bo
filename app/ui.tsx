@@ -129,8 +129,11 @@ export function Detail({ticket,department,events,profile,comments=[],review}:{ti
           <div><small>{review?.locked_due_at?'Hạn đã khóa':'Hạn xử lý'}</small><strong>{formatDate(review?.locked_due_at ?? ticket.due_at)}</strong></div>
           {review?.submitted_at && <div><small>Giờ nộp kết quả</small><strong>{formatDate(review.submitted_at)}</strong></div>}
           {review?.submitted_at && <div><small>Tiến độ nộp</small><strong>{submissionTiming(review.late_minutes,review.locked_due_at)}</strong></div>}
-          {review?.submitted_at && <div><small>Duyệt kết quả</small><strong>{review.approved_at?'Đã duyệt · '+formatDate(review.approved_at):'Chờ duyệt'}</strong></div>}
+          {review?.submitted_at && <div><small>Duyệt kết quả</small><strong>{review.approved_at?'Đã duyệt · '+formatDate(review.approved_at):review.rejected_at?'Đã từ chối · '+formatDate(review.rejected_at):'Chờ duyệt'}</strong></div>}
         </div>
+        {review?.rejection_reason && <div className="feedback error review-reason">
+          <strong>Lý do từ chối</strong><p className="prewrap">{review.rejection_reason}</p>
+        </div>}
         <p className="prewrap">{ticket.description}</p>
         {ticket.result && <div className="result"><h2><CircleCheck size={19}/> Kết quả xử lý</h2><p className="prewrap">{ticket.result}</p></div>}
         {canClaim && ticket.status==='waiting' && <ActionForm operation="claim" id={ticket.id} label="Nhận ticket"/>}
@@ -228,7 +231,14 @@ export function Kpi({rows,pending,month,currentMonth}:{rows:KpiRow[];pending:Pen
         <span className="metric-icon"><ListChecks size={19}/></span><div className="activity-body"><Link href={'/?ticket='+s.ticket_id}>{ticketCode(s.ticket_id)} · {s.handler_name}</Link>
           <small>Giờ nộp {formatDate(s.submitted_at)}{s.locked_due_at?' · Hạn đã khóa '+formatDate(s.locked_due_at):''}</small></div>
         <span className={'badge '+(s.late_minutes!==null?'waiting':s.locked_due_at?'done':'working')}>{submissionTiming(s.late_minutes,s.locked_due_at)}</span>
-        <ActionForm operation="approve" id={s.ticket_id} label="Duyệt" variant="secondary" inline/>
+        <div className="kpi-review-actions">
+          <ActionForm operation="approve" id={s.ticket_id} label="Duyệt" variant="secondary" inline/>
+          <div className="kpi-rejection">
+            <ActionForm operation="reject" id={s.ticket_id} label="Từ chối" variant="danger">
+              <label>Lý do từ chối<input name="reason" maxLength={500} required/></label>
+            </ActionForm>
+          </div>
+        </div>
       </div>)}
     </section>
   </>;

@@ -14,9 +14,9 @@ export function LocalPreview({params,role}:{params:Search;role:Role}) {
   const due = new Date(Date.now()+86400000).toISOString();
   const lateDue = new Date(Date.parse(now)-95*60000).toISOString();
   const profile = people[role];
-  const common = {department_id:'it',creator_id:'colleague',due_at:due,created_at:now,description:'Kiểm tra yêu cầu, xử lý và cập nhật kết quả cho người gửi.'};
+  const common = {department_id:'it',creator_id:'colleague',priority:'medium' as const,due_at:due,created_at:now,description:'Kiểm tra yêu cầu, xử lý và cập nhật kết quả cho người gửi.'};
   const tickets:Ticket[] = [
-    {...common,id:25,title:'Cấp quyền truy cập thư mục dự án',status:'waiting',assignee_id:null,completed_at:null,result:null},
+    {...common,id:25,priority:'high',title:'Cấp quyền truy cập thư mục dự án',status:'waiting',assignee_id:null,completed_at:null,result:null},
     {...common,id:24,title:'Kiểm tra lỗi đăng nhập máy chấm công',status:'working',assignee_id:'employee',completed_at:null,result:null},
     {...common,id:23,due_at:lateDue,title:'Thiết lập máy tính cho nhân viên mới',status:'done',assignee_id:'employee',completed_at:now,result:'Đã cài đặt phần mềm và bàn giao máy tính cho nhân viên.'},
     {...common,id:22,department_id:'ops',creator_id:'employee',title:'Chuẩn bị thẻ ra vào',status:'done',assignee_id:'colleague',completed_at:now,result:'Đã bàn giao thẻ ra vào.'},

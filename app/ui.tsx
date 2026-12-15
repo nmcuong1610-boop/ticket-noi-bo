@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {Activity, ArrowUpRight, Bell, Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Clock3, Inbox, Layers3, LayoutGrid, ListChecks, LogOut, Plus, Settings2, Users} from 'lucide-react';
-import {formatDate,roles,statuses,submissionTiming,type AccountBanEvent,type Department,type Event,type KpiRow,type Notice,type PendingReview,type Profile,type Status,type Ticket,type TicketComment,type TicketReview,type TicketScope} from '../lib/model';
+import {formatDate,priorities,roles,statuses,submissionTiming,type AccountBanEvent,type Department,type Event,type KpiRow,type Notice,type PendingReview,type Priority,type Profile,type Status,type Ticket,type TicketComment,type TicketReview,type TicketScope} from '../lib/model';
 import {ActionForm,CommentForm,DepartmentField,RoleFields,SignIn} from './forms';
 import {logout} from './actions';
 
@@ -57,6 +57,7 @@ export function Heading({title,description,children}:{title:string;description?:
   return <div className="page-heading"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{children}</div>;
 }
 export function Badge({status}:{status:Status}) {return <span className={'badge '+status}><i/>{statuses[status]}</span>}
+function PriorityBadge({priority}:{priority:Priority}) {return <span className={'badge priority-'+priority}>{priorities[priority]}</span>}
 function Empty({label}:{label:string}) {return <div className="empty"><Inbox size={25}/><p>{label}</p></div>}
 function Back() {return <Link className="back" href="/?view=tickets"><ChevronLeft size={17}/> Danh sách ticket</Link>}
 export function TicketList({profile,departments,tickets,totals,status,page,scope='all'}:{profile:Profile;departments:Department[];tickets:Ticket[];totals:Record<Status,number>;status:string;page:number;scope?:TicketScope}) {
@@ -85,11 +86,11 @@ export function TicketList({profile,departments,tickets,totals,status,page,scope
       <div className="card-head"><h2>Danh sách ticket</h2><span className="muted">{found} ticket</span></div>
       <nav className="tabs" aria-label="Lọc trạng thái">{cards.map(({key,label})=><Link aria-current={status===key?'page':undefined} className={status===key?'selected':''} key={key} href={listLink(scope,key)}>{key==='all'?'Tất cả':label}</Link>)}</nav>
       {tickets.length===0 ? <Empty label="Chưa có ticket ở trạng thái này."/> : <div className="table-scroll"><table>
-        <thead><tr><th>Ticket</th><th>Phòng ban</th><th>Trạng thái</th><th>Hạn xử lý</th><th><span className="sr-only">Mở chi tiết</span></th></tr></thead>
+        <thead><tr><th>Ticket</th><th>Phòng ban</th><th>Trạng thái</th><th>Ưu tiên</th><th>Hạn xử lý</th><th><span className="sr-only">Mở chi tiết</span></th></tr></thead>
         <tbody>{tickets.map(t=><tr key={t.id}>
           <td><Link className="ticket-title" href={'/?ticket='+t.id}><small>{ticketCode(t.id)}</small>{t.title}</Link></td>
           <td>{departments.find(d=>d.id===t.department_id)?.name ?? '—'}</td>
-          <td><Badge status={t.status}/></td><td className="nowrap">{formatDate(t.due_at)}</td>
+          <td><Badge status={t.status}/></td><td><PriorityBadge priority={t.priority}/></td><td className="nowrap">{formatDate(t.due_at)}</td>
           <td><Link className="icon-button" href={'/?ticket='+t.id} aria-label={'Mở '+ticketCode(t.id)}><ArrowUpRight size={17}/></Link></td>
         </tr>)}</tbody>
       </table></div>}
@@ -107,6 +108,9 @@ export function NewTicket({departments}:{departments:Department[]}) {
       <ActionForm operation="create" label="Gửi ticket">
         <label>Tiêu đề<input name="title" maxLength={160} required placeholder="Tóm tắt công việc cần xử lý"/></label>
         <div className="form-grid"><DepartmentField departments={departments}/><label>Hạn xử lý (giờ Việt Nam)<input type="datetime-local" name="due" required/></label></div>
+        <label>Mức ưu tiên<select name="priority" defaultValue="medium" required>
+          {Object.entries(priorities).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        </select></label>
         <label>Mô tả công việc<textarea name="description" rows={5} maxLength={10000} required placeholder="Nêu yêu cầu và kết quả mong muốn"/></label>
       </ActionForm>}</section>
   </>;
@@ -121,6 +125,7 @@ export function Detail({ticket,department,events,profile,comments=[],review}:{ti
       <section className="card padded detail"><h2>Yêu cầu công việc</h2>
         <div className="detail-meta">
           <div><small>Phòng xử lý</small><strong>{department}</strong></div>
+          <div><small>Mức ưu tiên</small><PriorityBadge priority={ticket.priority}/></div>
           <div><small>{review?.locked_due_at?'Hạn đã khóa':'Hạn xử lý'}</small><strong>{formatDate(review?.locked_due_at ?? ticket.due_at)}</strong></div>
           {review?.submitted_at && <div><small>Giờ nộp kết quả</small><strong>{formatDate(review.submitted_at)}</strong></div>}
           {review?.submitted_at && <div><small>Tiến độ nộp</small><strong>{submissionTiming(review.late_minutes,review.locked_due_at)}</strong></div>}

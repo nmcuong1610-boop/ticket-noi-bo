@@ -4,7 +4,7 @@ import {revalidatePath} from 'next/cache';
 import {redirect} from 'next/navigation';
 import {createClient} from '@supabase/supabase-js';
 import {supabase} from '../lib/supabase';
-import {roles, type Profile, type Role} from '../lib/model';
+import {priorities,roles,type Profile,type Role} from '../lib/model';
 
 export type ActionResult = {error?:string; success?:string};
 const field = (form:FormData,key:string) => String(form.get(key) ?? '').trim();
@@ -91,7 +91,9 @@ export async function mutate(_:ActionResult,form:FormData):Promise<ActionResult>
     case 'create': {
       const due = field(form,'due');
       if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(due) || !Number.isFinite(Date.parse(due + ':00+07:00'))) return {error:'Hạn xử lý không hợp lệ.'};
-      response = await client.rpc('create_ticket',{p_title:field(form,'title'),p_description:field(form,'description'),p_department:field(form,'department'),p_due_at:due + ':00+07:00'});
+      const priority = field(form,'priority') || 'medium';
+      if (!Object.hasOwn(priorities,priority)) return {error:'Mức ưu tiên không hợp lệ.'};
+      response = await client.rpc('create_ticket',{p_title:field(form,'title'),p_description:field(form,'description'),p_department:field(form,'department'),p_due_at:due + ':00+07:00',p_priority:priority});
       if (!response.error) redirect('/?ticket=' + response.data);
       break;
     }

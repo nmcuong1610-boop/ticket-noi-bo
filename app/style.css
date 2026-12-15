@@ -134,6 +134,9 @@ textarea{resize:vertical}
 .report{margin-bottom:1rem}
 .report-title{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
 .ticket-scope{margin-bottom:1rem}
+.badge.priority-low{background:var(--bg);color:var(--muted)}
+.badge.priority-medium{background:var(--waiting-bg);color:var(--waiting-ink)}
+.badge.priority-high{background:var(--error-bg);color:var(--error-ink)}
 .month-form{display:flex;gap:.45rem;align-items:center}
 .month-form input{width:auto}
 .login-layout{display:grid;grid-template-columns:minmax(330px, .92fr) minmax(0,1fr);min-height:100vh;background:white}
